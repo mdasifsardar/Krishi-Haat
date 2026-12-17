@@ -12,7 +12,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import UserMenu from "@/components/user-menu";
+import UserMenu from "@/components/shared/user-menu";
 
 const publicLinks = [
   { label: "Home", href: "/" },
