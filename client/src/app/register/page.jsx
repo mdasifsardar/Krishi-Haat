@@ -1,5 +1,5 @@
-// Keep the route small; the registration UI lives in a reusable component.
-import RegisterForm from "@/components/auth/register-form";
+// Load the registration form from its shared authentication components folder.
+import RegisterForm from "@/components/auth/register/register-form";
 
 export default function RegisterPage() {
   return <RegisterForm />;
