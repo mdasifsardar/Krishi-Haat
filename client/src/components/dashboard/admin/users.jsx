@@ -1,31 +1,80 @@
 "use client";
 
 // Render role filters and operator verification actions for administrator accounts.
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Activity, BadgeCheck, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  getAdminUsers,
+  updateOperatorVerification,
+} from "@/lib/actions/admin";
 import { EmptyTableState, PageHeading, TableFrame } from "./shared";
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState([]);
   const [roleFilter, setRoleFilter] = useState("all");
   const [search, setSearch] = useState("");
-  const filteredUsers = users.filter(
-    (user) =>
-      (roleFilter === "all" || user.role === roleFilter) &&
-      `${user.name} ${user.email}`.toLowerCase().includes(search.toLowerCase()),
+  const [isLoading, setIsLoading] = useState(true);
+  const [updatingUserId, setUpdatingUserId] = useState("");
+  const [error, setError] = useState("");
+
+  // Load users from the server whenever the selected role filter changes.
+  const loadUsers = useCallback(
+    async (signal) => {
+      try {
+        const result = await getAdminUsers({ role: roleFilter, signal });
+        setUsers(Array.isArray(result.users) ? result.users : []);
+        setError("");
+      } catch (fetchError) {
+        if (fetchError.name !== "AbortError") {
+          setError(fetchError.message || "Could not load users.");
+          toast.error(fetchError.message || "Could not load users.");
+        }
+      } finally {
+        if (!signal.aborted) setIsLoading(false);
+      }
+    },
+    [roleFilter],
   );
 
-  // Update local verification state until the user-management API is connected.
-  const toggleVerified = (user) => {
-    setUsers((current) =>
-      current.map((item) =>
-        item.id === user.id ? { ...item, verified: !item.verified } : item,
-      ),
-    );
-    toast.success(user.verified ? "Operator verification removed." : "Operator verified.");
+  // Cancel an outdated request if the role filter changes before it finishes.
+  useEffect(() => {
+    const controller = new AbortController();
+    // The request updates state only after its network response is received.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadUsers(controller.signal);
+    return () => controller.abort();
+  }, [loadUsers]);
+
+  const filteredUsers = users.filter((user) =>
+    `${user.name || ""} ${user.email || ""}`
+      .toLowerCase()
+      .includes(search.toLowerCase()),
+  );
+
+  // Save verification changes through the admin API and update the returned user.
+  const toggleVerified = async (user) => {
+    setUpdatingUserId(user._id);
+
+    try {
+      const result = await updateOperatorVerification(
+        user._id,
+        !user.isVerified,
+      );
+
+      setUsers((current) =>
+        current.map((item) => (item._id === user._id ? result.user : item)),
+      );
+      toast.success(result.message || "Operator verification updated.");
+    } catch (updateError) {
+      toast.error(
+        updateError.message || "Could not update operator verification.",
+      );
+    } finally {
+      setUpdatingUserId("");
+    }
   };
 
   return (
@@ -39,11 +88,17 @@ export default function AdminUsersPage() {
       <section className="overflow-hidden rounded-2xl border border-[#E2E8DF] bg-white">
         <div className="flex flex-col gap-3 border-b border-[#E9EDE7] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <p className="font-semibold text-[#26332B]">
-            All accounts <span className="ml-1 text-xs font-normal text-[#879289]">{filteredUsers.length} shown</span>
+            All accounts{" "}
+            <span className="ml-1 text-xs font-normal text-[#879289]">
+              {isLoading ? "Loading…" : `${filteredUsers.length} shown`}
+            </span>
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#879289]" />
+              <Search
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#879289]"
+              />
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
@@ -77,21 +132,32 @@ export default function AdminUsersPage() {
             </tr>
           </thead>
           <tbody>
-            {filteredUsers.length === 0 ? (
+            {isLoading ? (
+              <EmptyTableState columns={6} message="Loading users…" />
+            ) : error ? (
+              <EmptyTableState columns={6} message={error} />
+            ) : filteredUsers.length === 0 ? (
               <EmptyTableState columns={6} message="No users found." />
             ) : (
               filteredUsers.map((user) => (
-                <tr key={user.id} className="border-b border-[#EEF1EC] last:border-0">
+                <tr
+                  key={user._id}
+                  className="border-b border-[#EEF1EC] last:border-0"
+                >
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
                       <span
                         aria-hidden="true"
                         className="grid size-10 shrink-0 place-items-center rounded-full bg-[#E6EFE2] bg-cover bg-center text-xs font-bold text-[#245B3A]"
-                        style={user.image ? { backgroundImage: `url('${user.image}')` } : undefined}
+                        style={
+                          user.image
+                            ? { backgroundImage: `url('${user.image}')` }
+                            : undefined
+                        }
                       >
                         {user.image
                           ? null
-                          : user.name
+                          : (user.name || "?")
                               .split(/\s+/)
                               .map((part) => part[0])
                               .slice(0, 2)
@@ -99,8 +165,12 @@ export default function AdminUsersPage() {
                               .toUpperCase()}
                       </span>
                       <div>
-                        <p className="font-semibold text-[#354239]">{user.name}</p>
-                        <p className="mt-0.5 text-xs text-[#879289]">{user.email}</p>
+                        <p className="font-semibold text-[#354239]">
+                          {user.name || "Unnamed user"}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#879289]">
+                          {user.email}
+                        </p>
                       </div>
                     </div>
                   </td>
@@ -109,13 +179,25 @@ export default function AdminUsersPage() {
                       {user.role}
                     </span>
                   </td>
-                  <td className="px-5 py-4 text-[#59675D]">{user.district}</td>
-                  <td className="px-5 py-4 text-[#59675D]">{user.joined}</td>
+                  <td className="px-5 py-4 text-[#59675D]">
+                    {user.district || "—"}
+                  </td>
+                  <td className="px-5 py-4 text-[#59675D]">
+                    {user.createdAt
+                      ? new Date(user.createdAt).toLocaleDateString()
+                      : "—"}
+                  </td>
                   <td className="px-5 py-4">
                     {user.role === "operator" ? (
-                      <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${user.verified ? "text-[#397246]" : "text-[#9A6C30]"}`}>
-                        {user.verified ? <BadgeCheck size={15} /> : <Activity size={15} />}
-                        {user.verified ? "Verified" : "Waiting review"}
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-xs font-semibold ${user.isVerified ? "text-[#397246]" : "text-[#9A6C30]"}`}
+                      >
+                        {user.isVerified ? (
+                          <BadgeCheck size={15} />
+                        ) : (
+                          <Activity size={15} />
+                        )}
+                        {user.isVerified ? "Verified" : "Waiting review"}
                       </span>
                     ) : (
                       <span className="text-xs text-[#A2AAA3]">—</span>
@@ -123,8 +205,18 @@ export default function AdminUsersPage() {
                   </td>
                   <td className="px-5 py-4 text-right">
                     {user.role === "operator" ? (
-                      <Button type="button" variant="outline" onClick={() => toggleVerified(user)} className="h-9 rounded-full border-[#DCE4D8] px-3 text-xs">
-                        {user.verified ? "Unverify" : "Verify"}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={updatingUserId === user._id}
+                        onClick={() => toggleVerified(user)}
+                        className="h-9 rounded-full border-[#DCE4D8] px-3 text-xs"
+                      >
+                        {updatingUserId === user._id
+                          ? "Saving…"
+                          : user.isVerified
+                            ? "Unverify"
+                            : "Verify"}
                       </Button>
                     ) : (
                       <span className="text-xs text-[#A2AAA3]">—</span>

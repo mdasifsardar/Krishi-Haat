@@ -1,7 +1,9 @@
-// Render administrator overview placeholders and chart layout for later aggregation data.
+"use client";
+
+// Show live platform metrics returned from MongoDB aggregation pipelines.
+import { useEffect, useState } from "react";
 import {
   Activity,
-  ArrowUpRight,
   BarChart3,
   CircleDollarSign,
   PackageCheck,
@@ -9,103 +11,152 @@ import {
   Sprout,
   Users,
 } from "lucide-react";
-import { PageHeading } from "./shared";
+import { toast } from "sonner";
+import { getAdminOverview } from "@/lib/actions/admin";
+import { formatTaka, PageHeading } from "./shared";
 
-// Keep metric labels and icon choices ready for aggregation results.
+// Keep metric labels and icons in one list for the responsive card layout.
 const overviewStats = [
-  { label: "Total users", icon: Users, note: "aggregation not connected" },
-  { label: "Total operators", icon: Sprout, note: "includes verification queue" },
-  { label: "Total batches", icon: PackageCheck, note: "aggregation not connected" },
-  { label: "Total revenue", icon: CircleDollarSign, note: "valid payments" },
+  { key: "totalUsers", label: "Total users", icon: Users },
+  { key: "totalOperators", label: "Total operators", icon: Sprout },
+  { key: "totalBatches", label: "Total batches", icon: PackageCheck },
+  { key: "totalRevenue", label: "Total revenue", icon: CircleDollarSign },
 ];
 
-// Keep chart rows empty until crop category revenue data is connected.
-const revenueBars = [];
-
-// Render placeholder cards and empty chart surfaces without fabricated figures.
+// Load and render live administrator analytics.
 export default function AdminOverviewPage() {
+  const [overview, setOverview] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Fetch the aggregation response once when the overview is mounted.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadOverview = async () => {
+      try {
+        const result = await getAdminOverview({ signal: controller.signal });
+        setOverview(result.overview);
+        setError("");
+      } catch (fetchError) {
+        if (fetchError.name !== "AbortError") {
+          setError(fetchError.message || "Could not load admin overview.");
+          toast.error(fetchError.message || "Could not load admin overview.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    };
+
+    // Results update state after the dashboard request completes.
+    loadOverview();
+    return () => controller.abort();
+  }, []);
+
+  const categories = overview?.revenueByCategory || [];
+  const maxRevenue = Math.max(...categories.map((item) => Number(item.revenue) || 0), 0);
+
   return (
     <div className="mx-auto max-w-[1440px]">
       <PageHeading
         eyebrow="Platform analytics"
         title="Admin overview"
-        description="A quick view of the KrishiHaat marketplace and platform performance."
+        description="A live summary of accounts, harvest batches, and marketplace revenue."
       />
 
-      <p className="mb-4 rounded-xl border border-[#E2E8DF] bg-white px-4 py-3 text-xs leading-5 text-[#68736A]">
-        Overview figures and chart values will appear here after you connect your
-        aggregation results.
-      </p>
+      {error ? (
+        <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {overviewStats.map(({ label, icon: Icon, note }) => (
-          <article
-            key={label}
-            className="rounded-2xl border border-[#E2E8DF] bg-white p-5 shadow-[0_4px_20px_rgba(36,91,58,0.035)] sm:p-6"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-sm font-medium text-[#68736A]">{label}</p>
-                <p className="mt-3 text-2xl font-bold tracking-tight text-[#26332B] sm:text-[1.8rem]">
-                  —
-                </p>
+        {overviewStats.map(({ key, label, icon: Icon }) => {
+          const value = overview?.[key];
+          const displayValue =
+            isLoading || value === undefined
+              ? "..."
+              : key === "totalRevenue"
+                ? formatTaka(value)
+                : Number(value).toLocaleString("en-BD");
+
+          return (
+            <article
+              key={key}
+              className="rounded-2xl border border-[#E2E8DF] bg-white p-5 shadow-[0_4px_20px_rgba(36,91,58,0.035)] sm:p-6"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium text-[#68736A]">{label}</p>
+                  <p className="mt-3 text-2xl font-bold tracking-tight text-[#26332B] sm:text-[1.8rem]">
+                    {displayValue}
+                  </p>
+                </div>
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#EDF3E8] text-[#245B3A]">
+                  <Icon size={20} />
+                </span>
               </div>
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#EDF3E8] text-[#245B3A]">
-                <Icon size={20} />
-              </span>
-            </div>
-            <div className="mt-4 flex items-center gap-1.5 text-xs text-[#879289]">
-              <Activity size={14} />
-              <span>Awaiting data</span>
-              <span>{note}</span>
-            </div>
-          </article>
-        ))}
+              <div className="mt-4 flex items-center gap-1.5 text-xs text-[#879289]">
+                <Activity size={14} />
+                <span>
+                  {key === "totalOperators"
+                    ? `${overview?.waitingOperators || 0} waiting for verification`
+                    : key === "totalRevenue"
+                      ? `${overview?.validPayments || 0} valid payments`
+                      : "Aggregated from MongoDB"}
+                </span>
+              </div>
+            </article>
+          );
+        })}
       </div>
 
       <div className="mt-6 grid gap-5 xl:grid-cols-[1.5fr_0.8fr]">
         <section className="rounded-2xl border border-[#E2E8DF] bg-white p-5 sm:p-6">
           <div className="mb-6 flex items-start justify-between gap-3">
             <div>
-              <h3 className="font-semibold text-[#26332B]">
-                Revenue by crop category
-              </h3>
-              <p className="mt-1 text-xs text-[#849087]">Current period</p>
+              <h3 className="font-semibold text-[#26332B]">Revenue by crop category</h3>
+              <p className="mt-1 text-xs text-[#849087]">Valid paid transactions</p>
             </div>
             <div className="rounded-xl bg-[#EDF3E8] p-2.5 text-[#245B3A]">
               <BarChart3 size={19} />
             </div>
           </div>
 
-          <div className="space-y-5">
-            {revenueBars.map((bar) => (
-              <div
-                key={bar.label}
-                className="grid grid-cols-[92px_1fr_64px] items-center gap-3 sm:grid-cols-[120px_1fr_80px]"
-              >
-                <span className="truncate text-xs font-medium text-[#58665C]">
-                  {bar.label}
-                </span>
-                <div className="h-3 overflow-hidden rounded-full bg-[#EDF2EA]">
-                  <div
-                    className="h-full rounded-full bg-[#4D8B57]"
-                    style={{ width: `${bar.value}%` }}
-                  />
-                </div>
-                <span className="text-right text-xs font-semibold text-[#354239]">
-                  {bar.amount}
-                </span>
-              </div>
-            ))}
-          </div>
-          {revenueBars.length === 0 ? (
+          {isLoading ? (
             <p className="rounded-xl bg-[#F5F7F2] px-4 py-8 text-center text-sm text-[#849087]">
-              Revenue chart data will appear here when connected.
+              Loading revenue data...
             </p>
-          ) : null}
+          ) : categories.length ? (
+            <div className="space-y-5">
+              {categories.map((item) => (
+                <div
+                  key={item.category}
+                  className="grid grid-cols-[92px_1fr_auto] items-center gap-3 sm:grid-cols-[120px_1fr_auto]"
+                >
+                  <span className="truncate text-xs font-medium text-[#58665C]">
+                    {item.category}
+                  </span>
+                  <div className="h-3 overflow-hidden rounded-full bg-[#EDF2EA]">
+                    <div
+                      className="h-full rounded-full bg-[#4D8B57]"
+                      style={{ width: `${maxRevenue ? (Number(item.revenue) / maxRevenue) * 100 : 0}%` }}
+                    />
+                  </div>
+                  <span className="text-right text-xs font-semibold text-[#354239]">
+                    {formatTaka(item.revenue)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-xl bg-[#F5F7F2] px-4 py-8 text-center text-sm text-[#849087]">
+              No paid transaction data yet.
+            </p>
+          )}
           <div className="mt-7 flex items-center gap-2 border-t border-[#EEF1EC] pt-4 text-xs text-[#849087]">
             <CircleDollarSign size={15} className="text-[#4D8B57]" />
-            The chart is ready for category revenue results.
+            Category revenue comes from the payment aggregation.
           </div>
         </section>
 
@@ -121,15 +172,14 @@ export default function AdminOverviewPage() {
           </div>
           <div className="mt-6 rounded-xl bg-[#F5F7F2] p-4">
             <p className="text-sm font-medium text-[#354239]">
-              Platform metrics are not connected yet.
+              {isLoading ? "Loading platform metrics..." : `${overview?.waitingOperators || 0} operators need review`}
             </p>
             <p className="mt-1 text-xs leading-5 text-[#68736A]">
-              Connect your aggregation results to show verification, batch, and
-              order summaries.
+              Operator verification counts are calculated from user records.
             </p>
           </div>
           <div className="mt-5 flex items-center gap-2 text-xs text-[#849087]">
-            <ArrowUpRight size={14} /> Admin analytics will use live results.
+            <Activity size={14} /> Dashboard counts update from live database records.
           </div>
         </section>
       </div>
