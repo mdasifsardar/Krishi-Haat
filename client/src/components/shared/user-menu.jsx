@@ -12,6 +12,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -76,12 +77,15 @@ export default function UserMenu({ user, onLogout, onNavigate, mobile = false })
 
       <DropdownMenuContent align={mobile ? "start" : "end"} className="w-60 border-[#E2E8DF] bg-white p-2">
         {/* Show the user's identity and role before the available actions. */}
-        <DropdownMenuLabel className="px-3 py-2">
-          <span className="mb-1 block truncate text-sm font-semibold text-[#26332B]">
-            {user.name || "My account"}
-          </span>
-          <RoleLabel role={role} />
-        </DropdownMenuLabel>
+        {/* Base UI requires a group context around menu group labels. */}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="px-3 py-2">
+            <span className="mb-1 block truncate text-sm font-semibold text-[#26332B]">
+              {user.name || "My account"}
+            </span>
+            <RoleLabel role={role} />
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator className="bg-[#E2E8DF]" />
         <DropdownMenuItem
           render={<Link href={dashboardHref} />}

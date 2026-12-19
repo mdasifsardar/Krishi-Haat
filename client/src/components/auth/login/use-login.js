@@ -33,7 +33,9 @@ export default function useLogin() {
       });
 
       if (error) {
-        toast.error(error.message || "Unable to sign in. Check your credentials.");
+        toast.error(
+          error.message || "Unable to sign in. Check your credentials.",
+        );
         return;
       }
 
@@ -50,7 +52,9 @@ export default function useLogin() {
       router.replace(dashboardPath);
       router.refresh();
     } catch (error) {
-      toast.error(error?.message || "A network error occurred. Please try again.");
+      toast.error(
+        error?.message || "A network error occurred. Please try again.",
+      );
     } finally {
       setIsSubmitting(false);
     }

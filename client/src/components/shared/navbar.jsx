@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Leaf, Menu } from "lucide-react";
+import { toast } from "sonner";
+import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -49,7 +51,31 @@ function NavLinks({ links, pathname, onNavigate, mobile = false }) {
 export default function Navbar({ user = null, onLogout, showAI = false }) {
   // Read the current route so the matching public link can be highlighted.
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { data: session, isPending } = authClient.useSession();
+
+  // Prefer an explicitly supplied user, otherwise use Better Auth's current session.
+  const activeUser = user ?? session?.user ?? null;
+
+  // End the Better Auth session before running optional app-level logout behavior.
+  const handleLogout = async () => {
+    try {
+      const { error } = await authClient.signOut();
+
+      if (error) {
+        throw new Error(
+          error.message || "Unable to log out. Please try again.",
+        );
+      }
+
+      await onLogout?.();
+      toast.success("You have been logged out.");
+      router.refresh();
+    } catch (error) {
+      toast.error(error?.message || "Unable to log out. Please try again.");
+    }
+  };
 
   // Only show the assistant link when its page is available in the app.
   const links = showAI
@@ -86,9 +112,9 @@ export default function Navbar({ user = null, onLogout, showAI = false }) {
 
         <div className="hidden items-center gap-3 lg:flex">
           {/* Show profile actions for signed-in users, otherwise show auth links. */}
-          {user ? (
-            <UserMenu user={user} onLogout={onLogout} />
-          ) : (
+          {activeUser ? (
+            <UserMenu user={activeUser} onLogout={handleLogout} />
+          ) : isPending ? null : (
             <>
               <Button
                 variant="ghost"
@@ -142,16 +168,16 @@ export default function Navbar({ user = null, onLogout, showAI = false }) {
                   onNavigate={() => setMobileOpen(false)}
                 />
               </div>
-              {user ? (
+              {activeUser ? (
                 <div className="mt-5 border-t border-[#E2E8DF] pt-4">
                   <UserMenu
-                    user={user}
-                    onLogout={onLogout}
+                    user={activeUser}
+                    onLogout={handleLogout}
                     onNavigate={() => setMobileOpen(false)}
                     mobile
                   />
                 </div>
-              ) : (
+              ) : isPending ? null : (
                 <div className="mt-5 flex gap-3 border-t border-[#E2E8DF] pt-4">
                   <Button
                     variant="outline"

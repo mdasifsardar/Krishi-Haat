@@ -121,6 +121,10 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Reserve scrollbar space so route changes do not shift the page width. */
+  html {
+    scrollbar-gutter: stable;
+  }
   body {
     @apply bg-background text-foreground;
   }
