@@ -62,7 +62,10 @@ export const authenticate = async (req, res, next) => {
       });
     }
 
-    const user = await User.findById(session.userId).select("role").lean();
+    const user = await User.findOne(
+      { _id: session.userId },
+      { projection: { role: 1 } },
+    );
     if (!user) {
       return res.status(401).json({
         success: false,

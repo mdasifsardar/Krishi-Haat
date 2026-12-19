@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import { ObjectId } from "mongodb";
 import { User } from "./user.model.js";
 
 // Return users with optional role filtering and safe admin-table fields only.
@@ -12,11 +12,17 @@ export const fetchAdminUsers = async (req) => {
   }
 
   const filter = role ? { role } : {};
+  const projection = {
+    name: 1,
+    email: 1,
+    image: 1,
+    role: 1,
+    district: 1,
+    isVerified: 1,
+    createdAt: 1,
+  };
   const [users, total] = await Promise.all([
-    User.find(filter)
-      .select("name email image role district isVerified createdAt")
-      .sort({ createdAt: -1 })
-      .lean(),
+    User.find(filter, { projection }).sort({ createdAt: -1 }).toArray(),
     User.countDocuments(filter),
   ]);
 
@@ -32,25 +38,33 @@ export const setOperatorVerification = async (req) => {
     throw error;
   }
 
-  if (!mongoose.isValidObjectId(req.params.userId)) {
+  if (!/^[a-f\d]{24}$/i.test(req.params.userId)) {
     const error = new Error("Operator account was not found.");
     error.status = 404;
     throw error;
   }
 
-  const user = await User.findOneAndUpdate(
-    { _id: req.params.userId, role: "operator" },
-    { $set: { isVerified } },
-    { new: true, runValidators: true },
-  )
-    .select("name email image role district isVerified createdAt")
-    .lean();
+  const userId = new ObjectId(req.params.userId);
+  const filter = { _id: userId, role: "operator" };
+  const result = await User.updateOne(filter, { $set: { isVerified } });
 
-  if (!user) {
+  if (result.matchedCount === 0) {
     const error = new Error("Operator account was not found.");
     error.status = 404;
     throw error;
   }
+
+  const user = await User.findOne(filter, {
+    projection: {
+      name: 1,
+      email: 1,
+      image: 1,
+      role: 1,
+      district: 1,
+      isVerified: 1,
+      createdAt: 1,
+    },
+  });
 
   return user;
 };

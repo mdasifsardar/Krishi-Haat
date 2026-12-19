@@ -1,21 +1,4 @@
-import mongoose from "mongoose";
+import { db } from "../../config/db.js";
 
-// Better Auth owns the user documents; this model mirrors their collection
-// so the admin API can query and update the same records with Mongoose.
-const userSchema = new mongoose.Schema(
-  {
-    name: String,
-    email: String,
-    image: String,
-    role: String,
-    district: String,
-    phone: String,
-    farmName: String,
-    isVerified: Boolean,
-    createdAt: Date,
-  },
-  { strict: false, collection: "user" },
-);
-
-export const User =
-  mongoose.models.User || mongoose.model("User", userSchema);
+// Better Auth owns these documents; expose its collection to user services.
+export const User = db.collection("user");
