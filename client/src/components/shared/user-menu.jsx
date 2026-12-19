@@ -19,12 +19,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const dashboardByRole = {
-  user: "/dashboard/user",
-  operator: "/dashboard/operator",
-  admin: "/dashboard/admin",
-};
-
 // Create a short avatar fallback when the account has no profile image.
 function getInitials(name = "User") {
   return name
@@ -48,9 +42,9 @@ function RoleLabel({ role }) {
 }
 
 export default function UserMenu({ user, onLogout, onNavigate, mobile = false }) {
-  // Resolve a safe dashboard destination from the signed-in user's role.
-  const role = user?.role?.toLowerCase() || "user";
-  const dashboardHref = dashboardByRole[role] || dashboardByRole.user;
+  // Read the signed-in user's role and build its dashboard link.
+  const role = user?.role || "user";
+  const dashboardHref = `/dashboard/${role}`;
 
   return (
     // The shadcn dropdown keeps profile actions consistent on desktop and mobile.

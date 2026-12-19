@@ -3,6 +3,13 @@
 // Render a read-only batch table with a status filter and no seeded records.
 import { useState } from "react";
 import { Leaf } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { EmptyTableState, PageHeading, StatusBadge, TableFrame } from "./shared";
 
 export default function AdminBatchesPage() {
@@ -19,17 +26,20 @@ export default function AdminBatchesPage() {
         title="All batches"
         description="Review harvest listings and track how much produce has sold."
         action={
-          <select
-            aria-label="Filter batches by status"
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-            className="h-11 rounded-xl border border-[#DCE4D8] bg-white px-4 text-sm text-[#354239]"
-          >
-            <option>All statuses</option>
-            <option>Open</option>
-            <option>Completed</option>
-            <option>Cancelled</option>
-          </select>
+          <Select value={status} onValueChange={setStatus}>
+            <SelectTrigger
+              aria-label="Filter batches by status"
+              className="h-11 w-full rounded-xl border-[#DCE4D8] bg-white px-4 text-sm text-[#354239] sm:w-48"
+            >
+              <SelectValue placeholder="All statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All statuses">All statuses</SelectItem>
+              <SelectItem value="Open">Open</SelectItem>
+              <SelectItem value="Completed">Completed</SelectItem>
+              <SelectItem value="Cancelled">Cancelled</SelectItem>
+            </SelectContent>
+          </Select>
         }
       />
 

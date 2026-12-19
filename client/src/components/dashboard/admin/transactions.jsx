@@ -3,6 +3,13 @@
 // Render payment records, status filtering, and revenue placeholders without sample data.
 import { useState } from "react";
 import { CircleDollarSign, CreditCard } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { EmptyTableState, formatTaka, PageHeading, StatusBadge, TableFrame } from "./shared";
 
 export default function AdminTransactionsPage() {
@@ -62,17 +69,20 @@ export default function AdminTransactionsPage() {
               {filteredTransactions.length} transactions shown
             </p>
           </div>
-          <select
-            aria-label="Filter transactions by status"
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-            className="h-10 rounded-xl border border-[#DCE4D8] bg-white px-3 text-sm text-[#354239]"
-          >
-            <option>All statuses</option>
-            <option>Paid</option>
-            <option>Pending</option>
-            <option>Refunded</option>
-          </select>
+          <Select value={status} onValueChange={setStatus}>
+            <SelectTrigger
+              aria-label="Filter transactions by status"
+              className="h-10 w-full rounded-xl border-[#DCE4D8] bg-white px-3 text-sm text-[#354239] sm:w-48"
+            >
+              <SelectValue placeholder="All statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All statuses">All statuses</SelectItem>
+              <SelectItem value="Paid">Paid</SelectItem>
+              <SelectItem value="Pending">Pending</SelectItem>
+              <SelectItem value="Refunded">Refunded</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <TableFrame>

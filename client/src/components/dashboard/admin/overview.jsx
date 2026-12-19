@@ -31,26 +31,32 @@ export default function AdminOverviewPage() {
 
   // Fetch the aggregation response once when the overview is mounted.
   useEffect(() => {
-    const controller = new AbortController();
+    let isCurrentRequest = true;
 
     const loadOverview = async () => {
       try {
-        const result = await getAdminOverview({ signal: controller.signal });
+        const result = await getAdminOverview();
+        if (!isCurrentRequest) return;
+
         setOverview(result.overview);
         setError("");
       } catch (fetchError) {
-        if (fetchError.name !== "AbortError") {
+        if (isCurrentRequest) {
           setError(fetchError.message || "Could not load admin overview.");
           toast.error(fetchError.message || "Could not load admin overview.");
         }
       } finally {
-        if (!controller.signal.aborted) setIsLoading(false);
+        if (isCurrentRequest) setIsLoading(false);
       }
     };
 
     // Results update state after the dashboard request completes.
     loadOverview();
-    return () => controller.abort();
+
+    // Ignore the response if the overview page has been left.
+    return () => {
+      isCurrentRequest = false;
+    };
   }, []);
 
   const categories = overview?.revenueByCategory || [];

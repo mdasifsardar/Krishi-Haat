@@ -23,8 +23,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { getDashboardRoute } from "@/lib/routes";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 
 // Keep dashboard navigation limited to the signed-in role's work areas.
 const roleMenus = {
@@ -111,9 +113,9 @@ export default function DashboardLayout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { data: session, isPending } = authClient.useSession();
 
-  // Resolve the navigation role from Better Auth and keep unsupported values safe.
+  // Read the role from the Better Auth session and show that role's navigation.
   const user = session?.user;
-  const role = user?.role?.toLowerCase() || "user";
+  const role = user?.role || "user";
   const links = roleMenus[role] || roleMenus.user;
 
   // End the Better Auth session before returning to the public home page.
@@ -162,7 +164,7 @@ export default function DashboardLayout({ children }) {
           <ShieldCheck className="mx-auto mb-4 text-[#4D8B57]" size={30} />
           <h1 className="text-2xl font-semibold text-[#26332B]">Admin access required</h1>
           <p className="mt-2 text-sm text-[#68736A]">This workspace is available to administrator accounts.</p>
-          <Button nativeButton={false} render={<Link href={roleMenus[role]?.[0]?.href || "/"} />} className="mt-6 rounded-full bg-[#245B3A] text-white hover:bg-[#19482d]">
+          <Button nativeButton={false} render={<Link href={getDashboardRoute(role)} />} className="mt-6 rounded-full bg-[#245B3A] text-white hover:bg-[#19482d]">
             Return to your dashboard
           </Button>
         </div>
@@ -219,10 +221,14 @@ export default function DashboardLayout({ children }) {
       </div>
 
       {/* Use a compact overlay menu for dashboard navigation on phones and tablets. */}
-      {mobileOpen ? (
-        <div className="fixed inset-0 z-[60] flex lg:hidden" role="dialog" aria-modal="true" aria-label="Dashboard menu">
-          <button type="button" aria-label="Close dashboard menu" onClick={() => setMobileOpen(false)} className="absolute inset-0 bg-black/30" />
-          <aside className="relative flex h-full w-[min(84vw,20rem)] flex-col bg-white p-4 shadow-2xl">
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent
+          side="left"
+          showCloseButton={false}
+          className="w-[min(84vw,20rem)] border-0 bg-white p-4 shadow-2xl"
+        >
+          <SheetTitle className="sr-only">Dashboard menu</SheetTitle>
+          <div className="flex h-full flex-col">
             <div className="mb-7 flex items-center justify-between">
               <Link href="/" className="flex items-center gap-2 text-lg font-extrabold text-[#245B3A]" onClick={() => setMobileOpen(false)}><span className="grid size-9 place-items-center rounded-xl bg-[#245B3A] text-white"><Leaf size={18} /></span>KrishiHaat</Link>
               <Button type="button" variant="ghost" size="icon" aria-label="Close menu" onClick={() => setMobileOpen(false)}><X size={19} /></Button>
@@ -235,9 +241,9 @@ export default function DashboardLayout({ children }) {
               <Link href="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#5C6B60] hover:bg-[#EDF3E8]"><Home size={18} />Back to Home</Link>
               <Button type="button" variant="ghost" onClick={handleLogout} className="w-full justify-start rounded-xl text-[#B84036]"><ArrowLeft size={17} />Log out</Button>
             </div>
-          </aside>
-        </div>
-      ) : null}
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

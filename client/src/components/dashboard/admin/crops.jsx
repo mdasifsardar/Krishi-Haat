@@ -6,6 +6,21 @@ import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { EmptyTableState, PageHeading, TableFrame } from "./shared";
 
 // Keep crop creation and editing in one modal component.
@@ -23,32 +38,29 @@ function CropModal({ crop, onClose, onSave }) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-[#17251b]/45 p-4"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+    <Dialog
+      open
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose();
       }}
     >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="crop-modal-title"
-        className="w-full max-w-lg rounded-3xl border border-[#E2E8DF] bg-white p-5 shadow-2xl sm:p-7"
-      >
-        <div className="mb-6 flex items-start justify-between">
+      <DialogContent>
+        <DialogHeader className="mb-2 flex-row items-start justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#4D8B57]">
               Crop catalog
             </p>
-            <h3 id="crop-modal-title" className="mt-1 text-xl font-semibold text-[#26332B]">
+            <DialogTitle className="mt-1">
               {crop ? "Edit crop" : "Add a crop"}
-            </h3>
+            </DialogTitle>
+            <DialogDescription className="mt-1">
+              Enter the crop details and save them to the catalog.
+            </DialogDescription>
           </div>
           <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close crop form">
             <X size={18} />
           </Button>
-        </div>
+        </DialogHeader>
 
         <form
           onSubmit={(event) => {
@@ -57,9 +69,12 @@ function CropModal({ crop, onClose, onSave }) {
           }}
           className="space-y-4"
         >
-          <label className="block space-y-2 text-sm font-medium text-[#354239]">
-            Crop name
+          <div className="space-y-2">
+            <Label htmlFor="crop-name" className="text-[#354239]">
+              Crop name
+            </Label>
             <Input
+              id="crop-name"
               name="name"
               value={form.name}
               onChange={updateField}
@@ -67,48 +82,71 @@ function CropModal({ crop, onClose, onSave }) {
               placeholder="Crop name"
               className="h-11 rounded-xl border-[#DCE4D8]"
             />
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block space-y-2 text-sm font-medium text-[#354239]">
-              Category
-              <select
-                name="category"
-                value={form.category}
-                onChange={updateField}
-                className="h-11 w-full rounded-xl border border-[#DCE4D8] bg-white px-3 text-sm"
-              >
-                <option>Vegetable</option>
-                <option>Fruit</option>
-                <option>Grain</option>
-                <option>Dairy</option>
-                <option>Other</option>
-              </select>
-            </label>
-            <label className="block space-y-2 text-sm font-medium text-[#354239]">
-              Season
-              <select
-                name="season"
-                value={form.season}
-                onChange={updateField}
-                className="h-11 w-full rounded-xl border border-[#DCE4D8] bg-white px-3 text-sm"
-              >
-                <option>Summer</option>
-                <option>Monsoon</option>
-                <option>Winter</option>
-                <option>Year-round</option>
-              </select>
-            </label>
           </div>
-          <label className="block space-y-2 text-sm font-medium text-[#354239]">
-            Image URL
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="crop-category" className="text-[#354239]">
+                Category
+              </Label>
+              <Select
+                value={form.category}
+                onValueChange={(category) =>
+                  setForm((current) => ({ ...current, category }))
+                }
+              >
+                <SelectTrigger
+                  id="crop-category"
+                  className="h-11 w-full rounded-xl border-[#DCE4D8] bg-white px-3 text-sm"
+                >
+                  <SelectValue placeholder="Choose a category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Vegetable">Vegetable</SelectItem>
+                  <SelectItem value="Fruit">Fruit</SelectItem>
+                  <SelectItem value="Grain">Grain</SelectItem>
+                  <SelectItem value="Dairy">Dairy</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="crop-season" className="text-[#354239]">
+                Season
+              </Label>
+              <Select
+                value={form.season}
+                onValueChange={(season) =>
+                  setForm((current) => ({ ...current, season }))
+                }
+              >
+                <SelectTrigger
+                  id="crop-season"
+                  className="h-11 w-full rounded-xl border-[#DCE4D8] bg-white px-3 text-sm"
+                >
+                  <SelectValue placeholder="Choose a season" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Summer">Summer</SelectItem>
+                  <SelectItem value="Monsoon">Monsoon</SelectItem>
+                  <SelectItem value="Winter">Winter</SelectItem>
+                  <SelectItem value="Year-round">Year-round</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="crop-image" className="text-[#354239]">
+              Image URL
+            </Label>
             <Input
+              id="crop-image"
               name="image"
               value={form.image}
               onChange={updateField}
               placeholder="https://..."
               className="h-11 rounded-xl border-[#DCE4D8]"
             />
-          </label>
+          </div>
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="outline" onClick={onClose} className="rounded-full">
               Cancel
@@ -118,8 +156,8 @@ function CropModal({ crop, onClose, onSave }) {
             </Button>
           </div>
         </form>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

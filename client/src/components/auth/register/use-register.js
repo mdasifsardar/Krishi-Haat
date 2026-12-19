@@ -96,13 +96,11 @@ export default function useRegister() {
         return;
       }
 
-      // Route to the dashboard matching the role saved by Better Auth.
-      const registeredRole = data?.user?.role === "operator" ? "operator" : "user";
-      const dashboardPath =
-        registeredRole === "operator" ? "/dashboard/operator" : "/dashboard/user";
+      // Read the saved role and use it as the dashboard route name.
+      const savedRole = data?.user?.role || "user";
 
       toast.success("Your KrishiHaat account is ready!");
-      router.replace(dashboardPath);
+      router.replace(`/dashboard/${savedRole}`);
     } catch (error) {
       toast.error(error?.message || "A network error occurred. Please try again.");
     } finally {

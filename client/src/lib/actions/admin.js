@@ -1,48 +1,28 @@
-// Share the server API base URL across administrator requests.
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
-const ADMIN_API_URL = `${API_BASE_URL}/users`;
+// Use the shared helper to send requests to the server.
+import { apiRequest } from "@/lib/api";
 
-// Read an API response and surface the server's error message when available.
-const readAdminResponse = async (response, fallbackMessage) => {
-  const result = await response.json();
+// Get every user, or only users with the selected role.
+export const getAdminUsers = async (role = "all") => {
+  const url = role === "all" ? "/users" : `/users?role=${encodeURIComponent(role)}`;
 
-  if (!response.ok) {
-    throw new Error(result.message || fallbackMessage);
-  }
-
-  return result;
+  // The server returns the users or an error message.
+  return apiRequest(url, { errorMessage: "Could not load users." });
 };
 
-// Fetch administrator users with an optional role filter.
-export const getAdminUsers = async ({ role = "all", signal } = {}) => {
-  const query = role === "all" ? "" : `?role=${encodeURIComponent(role)}`;
-  const response = await fetch(`${ADMIN_API_URL}${query}`, {
-    credentials: "include",
-    signal,
-  });
-
-  return readAdminResponse(response, "Could not load users.");
-};
-
-// Update verification status for an operator account.
+// Tell the server to verify or unverify an operator account.
 export const updateOperatorVerification = async (userId, isVerified) => {
-  const response = await fetch(`${ADMIN_API_URL}/${userId}/verification`, {
+  // Send the new verification value for this operator.
+  return apiRequest(`/users/${userId}/verification`, {
     method: "PATCH",
-    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ isVerified }),
+    errorMessage: "Could not update operator verification.",
   });
-
-  return readAdminResponse(response, "Could not update operator verification.");
 };
 
-// Fetch administrator dashboard metrics calculated by MongoDB aggregations.
-export const getAdminOverview = async ({ signal } = {}) => {
-  const response = await fetch(`${API_BASE_URL}/dashboard/admin/overview`, {
-    credentials: "include",
-    signal,
+// Get the numbers and chart data shown on the admin overview page.
+export const getAdminOverview = async () => {
+  return apiRequest("/dashboard/admin/overview", {
+    errorMessage: "Could not load administrator overview.",
   });
-
-  return readAdminResponse(response, "Could not load administrator overview.");
 };
-

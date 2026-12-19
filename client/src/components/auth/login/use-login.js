@@ -39,17 +39,11 @@ export default function useLogin() {
         return;
       }
 
-      // Send the authenticated user to the dashboard for their assigned role.
-      const role = data?.user?.role?.toLowerCase();
-      const dashboardByRole = {
-        user: "/dashboard/user",
-        operator: "/dashboard/operator",
-        admin: "/dashboard/admin",
-      };
-      const dashboardPath = dashboardByRole[role] || dashboardByRole.user;
+      // Read the account role and use it as the dashboard route name.
+      const role = data?.user?.role || "user";
 
       toast.success("Welcome back to KrishiHaat!");
-      router.replace(dashboardPath);
+      router.replace(`/dashboard/${role}`);
       router.refresh();
     } catch (error) {
       toast.error(

@@ -59,7 +59,8 @@ export default function ProfilePage() {
 
 // Keep each account's form state initialized from its loaded Better Auth profile.
 function ProfileEditor({ user, refetch }) {
-  const role = user?.role?.toLowerCase() || "user";
+  // Use the role stored on the signed-in user's profile.
+  const role = user?.role || "user";
 
   const [form, setForm] = useState({
     name: user?.name || "",

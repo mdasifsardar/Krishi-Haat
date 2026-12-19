@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# KrishiHaat Client
 
-## Getting Started
+Next.js App Router frontend using JavaScript, shadcn UI components, and Better Auth.
 
-First, run the development server:
+## Start the client
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Run `npm install`.
+2. Set the client environment variables in `.env.local`.
+3. Run `npm run dev` and open `http://localhost:3000`.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Where to find code
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+- `src/app/` contains URL routes. A route page should stay small and render its page component.
+- `src/components/auth/` contains login and registration forms and their form logic.
+- `src/components/dashboard/` contains the shared dashboard layout and role-specific pages.
+- `src/components/shared/` contains components used across public pages, such as the navbar.
+- `src/components/ui/` contains reusable shadcn UI components.
+- `src/lib/auth.js` configures Better Auth on the server.
+- `src/lib/auth-client.js` creates the browser-side Better Auth client.
+- `src/lib/api.js` provides the shared Express request and error handling.
+- `src/lib/actions/` contains feature-specific functions that call the Express API.
+- `src/lib/routes.js` maps each account role to its dashboard route.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Follow a client request
 
-## Learn More
+For example, the admin users screen follows this path:
 
-To learn more about Next.js, take a look at the following resources:
+1. `src/app/dashboard/admin/users/page.jsx` selects the users page component.
+2. `src/components/dashboard/admin/users.jsx` displays the list and handles user actions.
+3. `src/lib/actions/admin.js` chooses the admin API endpoint.
+4. `src/lib/api.js` sends the request and handles the JSON response or error.
+5. The Express user module checks access and reads or updates MongoDB.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Keep database requests out of visual components when practical. Put shared API calls
+in `src/lib/actions/`, and keep a route page focused on composing its screen.

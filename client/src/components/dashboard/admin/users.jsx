@@ -1,11 +1,18 @@
 "use client";
 
 // Render role filters and operator verification actions for administrator accounts.
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Activity, BadgeCheck, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   getAdminUsers,
   updateOperatorVerification,
@@ -20,33 +27,34 @@ export default function AdminUsersPage() {
   const [updatingUserId, setUpdatingUserId] = useState("");
   const [error, setError] = useState("");
 
-  // Load users from the server whenever the selected role filter changes.
-  const loadUsers = useCallback(
-    async (signal) => {
+  // Load users when the page opens and whenever the role filter changes.
+  useEffect(() => {
+    let isCurrentRequest = true;
+
+    const loadUsers = async () => {
       try {
-        const result = await getAdminUsers({ role: roleFilter, signal });
+        const result = await getAdminUsers(roleFilter);
+        if (!isCurrentRequest) return;
+
         setUsers(Array.isArray(result.users) ? result.users : []);
         setError("");
       } catch (fetchError) {
-        if (fetchError.name !== "AbortError") {
+        if (isCurrentRequest) {
           setError(fetchError.message || "Could not load users.");
           toast.error(fetchError.message || "Could not load users.");
         }
       } finally {
-        if (!signal.aborted) setIsLoading(false);
+        if (isCurrentRequest) setIsLoading(false);
       }
-    },
-    [roleFilter],
-  );
+    };
 
-  // Cancel an outdated request if the role filter changes before it finishes.
-  useEffect(() => {
-    const controller = new AbortController();
-    // The request updates state only after its network response is received.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadUsers(controller.signal);
-    return () => controller.abort();
-  }, [loadUsers]);
+    loadUsers();
+
+    // Ignore this request if the page leaves or the selected role changes.
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [roleFilter]);
 
   const filteredUsers = users.filter((user) =>
     `${user.name || ""} ${user.email || ""}`
@@ -106,17 +114,20 @@ export default function AdminUsersPage() {
                 className="h-10 rounded-xl border-[#DCE4D8] pl-9 sm:w-52"
               />
             </div>
-            <select
-              aria-label="Filter users by role"
-              value={roleFilter}
-              onChange={(event) => setRoleFilter(event.target.value)}
-              className="h-10 rounded-xl border border-[#DCE4D8] bg-white px-3 text-sm text-[#354239]"
-            >
-              <option value="all">All roles</option>
-              <option value="user">User</option>
-              <option value="operator">Operator</option>
-              <option value="admin">Admin</option>
-            </select>
+            <Select value={roleFilter} onValueChange={setRoleFilter}>
+              <SelectTrigger
+                aria-label="Filter users by role"
+                className="h-10 w-full rounded-xl border-[#DCE4D8] bg-white px-3 text-sm text-[#354239] sm:w-40"
+              >
+                <SelectValue placeholder="All roles" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All roles</SelectItem>
+                <SelectItem value="user">User</SelectItem>
+                <SelectItem value="operator">Operator</SelectItem>
+                <SelectItem value="admin">Admin</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 

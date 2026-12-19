@@ -1,17 +1,8 @@
-// Share the API base URL with operator dashboard requests.
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
+import { apiRequest } from "@/lib/api";
 
-// Fetch the signed-in operator's own aggregated dashboard metrics.
-export const getOperatorOverview = async ({ signal } = {}) => {
-  const response = await fetch(`${API_BASE_URL}/dashboard/operator/overview`, {
-    credentials: "include",
-    signal,
+// Get the signed-in operator's dashboard numbers from the server.
+export const getOperatorOverview = async () => {
+  return apiRequest("/dashboard/operator/overview", {
+    errorMessage: "Could not load operator overview.",
   });
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw new Error(result.message || "Could not load operator overview.");
-  }
-
-  return result;
 };
