@@ -7,9 +7,9 @@ import {
 export const getAdminOverview = async (_req, res) => {
   try {
     const overview = await fetchAdminOverview();
-    res.status(200).json({ success: true, overview });
+    return res.status(200).json({ success: true, overview });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message || "Could not load administrator overview.",
     });
@@ -20,9 +20,9 @@ export const getAdminOverview = async (_req, res) => {
 export const getOperatorOverview = async (req, res) => {
   try {
     const overview = await fetchOperatorOverview(req.authUser._id);
-    res.status(200).json({ success: true, overview });
+    return res.status(200).json({ success: true, overview });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message || "Could not load operator overview.",
     });

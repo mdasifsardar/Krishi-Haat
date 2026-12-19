@@ -1,4 +1,5 @@
 import { db } from "../../config/db.js";
 
-// Better Auth owns these documents; expose its collection to user services.
-export const User = db.collection("user");
+// Better Auth stores accounts in the "user" collection; share that collection
+// with the user feature instead of creating a second account collection.
+export const userCollection = db.collection("user");

@@ -1,21 +1,18 @@
 import { MongoClient } from "mongodb";
-import dotenv from "dotenv";
-import { fileURLToPath } from "node:url";
+import "dotenv/config";
 
-// Load the server environment even when Node is started from the repository root.
-dotenv.config({ path: fileURLToPath(new URL("../../.env", import.meta.url)) });
-
-// Use the native MongoDB driver for the server database connection.
+// Read DB_URL from the server's .env file and create the MongoDB connection.
 const client = new MongoClient(process.env.DB_URL);
 export const db = client.db("krishi-haat");
 
+// Connect once when the server starts.
 export async function connectToMongoDB() {
   try {
     await client.connect();
-    console.log("You successfully connected to MongoDB!");
+    console.log("Connected to MongoDB.");
     return db;
   } catch (err) {
-    console.dir(err);
+    console.error("Could not connect to MongoDB:", err.message);
     throw err;
   }
 }

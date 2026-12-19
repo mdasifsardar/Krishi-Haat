@@ -1,17 +1,17 @@
 import { ObjectId } from "mongodb";
-import { User } from "./user.model.js";
+import { userCollection } from "./user.model.js";
 
-// Return users with optional role filtering and safe admin-table fields only.
-export const fetchAdminUsers = async (req) => {
-  const role = req.query.role;
+// Fetch admin-table fields and optionally limit the results to one role.
+// This service receives plain values so it does not need to know about Express.
+export const fetchAdminUsers = async (role = "all") => {
   const allowedRoles = ["user", "operator", "admin"];
-  if (role && !allowedRoles.includes(role)) {
+  if (role !== "all" && !allowedRoles.includes(role)) {
     const error = new Error("Role filter is invalid.");
     error.status = 400;
     throw error;
   }
 
-  const filter = role ? { role } : {};
+  const filter = role === "all" ? {} : { role };
   const projection = {
     name: 1,
     email: 1,
@@ -22,31 +22,32 @@ export const fetchAdminUsers = async (req) => {
     createdAt: 1,
   };
   const [users, total] = await Promise.all([
-    User.find(filter, { projection }).sort({ createdAt: -1 }).toArray(),
-    User.countDocuments(filter),
+    userCollection.find(filter, { projection }).sort({ createdAt: -1 }).toArray(),
+    userCollection.countDocuments(filter),
   ]);
 
   return { users, total };
 };
 
-// Change verification only for operator accounts after route middleware authorization.
-export const setOperatorVerification = async (req) => {
-  const { isVerified } = req.body;
+// Change verification only for an operator account.
+// The controller passes the account ID and new value as plain arguments.
+export const setOperatorVerification = async (userId, isVerified) => {
   if (typeof isVerified !== "boolean") {
     const error = new Error("isVerified must be a boolean.");
     error.status = 400;
     throw error;
   }
 
-  if (!/^[a-f\d]{24}$/i.test(req.params.userId)) {
+  if (!/^[a-f\d]{24}$/i.test(userId)) {
     const error = new Error("Operator account was not found.");
     error.status = 404;
     throw error;
   }
 
-  const userId = new ObjectId(req.params.userId);
-  const filter = { _id: userId, role: "operator" };
-  const result = await User.updateOne(filter, { $set: { isVerified } });
+  const filter = { _id: new ObjectId(userId), role: "operator" };
+  const result = await userCollection.updateOne(filter, {
+    $set: { isVerified },
+  });
 
   if (result.matchedCount === 0) {
     const error = new Error("Operator account was not found.");
@@ -54,7 +55,7 @@ export const setOperatorVerification = async (req) => {
     throw error;
   }
 
-  const user = await User.findOne(filter, {
+  const user = await userCollection.findOne(filter, {
     projection: {
       name: 1,
       email: 1,

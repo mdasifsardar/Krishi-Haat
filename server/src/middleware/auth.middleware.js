@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "../config/db.js";
-import { User } from "../modules/user/user.model.js";
+import { userCollection } from "../modules/user/user.model.js";
 
 // Authenticate a request using the Better Auth session cookie.
 export const authenticate = async (req, res, next) => {
@@ -62,7 +62,7 @@ export const authenticate = async (req, res, next) => {
       });
     }
 
-    const user = await User.findOne(
+    const user = await userCollection.findOne(
       { _id: session.userId },
       { projection: { role: 1 } },
     );
@@ -83,14 +83,19 @@ export const authenticate = async (req, res, next) => {
   }
 };
 
-// Restrict an authenticated route to one or more user roles.
-export const authorizeRoles = (...allowedRoles) => (req, res, next) => {
-  if (!req.authUser || !allowedRoles.includes(req.authUser.role)) {
+// Create a middleware function that checks for one required role.
+const requireRole = (role) => (req, res, next) => {
+  if (req.authUser?.role !== role) {
     return res.status(403).json({
       success: false,
-      message: "You do not have permission to access this resource.",
+      message: `${role} access only.`,
     });
   }
 
   return next();
 };
+
+// Use these role checks after authenticate on protected routes.
+export const verifyUser = requireRole("user");
+export const verifyOperator = requireRole("operator");
+export const verifyAdmin = requireRole("admin");

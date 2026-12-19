@@ -1,5 +1,9 @@
 import { Router } from "express";
-import { authenticate, authorizeRoles } from "../../middleware/auth.middleware.js";
+import {
+  authenticate,
+  verifyAdmin,
+  verifyOperator,
+} from "../../middleware/auth.middleware.js";
 import {
   getAdminOverview,
   getOperatorOverview,
@@ -7,16 +11,18 @@ import {
 
 export const dashboardRouter = Router();
 
-// Protect overview data and enforce the role for each dashboard endpoint.
+// Only admins can read admin overview numbers.
 dashboardRouter.get(
   "/admin/overview",
   authenticate,
-  authorizeRoles("admin"),
+  verifyAdmin,
   getAdminOverview,
 );
+
+// Only operators can read operator overview numbers.
 dashboardRouter.get(
   "/operator/overview",
   authenticate,
-  authorizeRoles("operator"),
+  verifyOperator,
   getOperatorOverview,
 );
