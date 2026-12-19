@@ -40,7 +40,8 @@ const roleMenus = {
   ],
   operator: [
     { label: "Overview", href: "/dashboard/operator", icon: LayoutDashboard },
-    { label: "My Batches", href: "/dashboard/operator/batches", icon: PackageCheck },
+    { label: "Add Batch", href: "/dashboard/operator/add-batch", icon: Sprout },
+    { label: "My Batches", href: "/dashboard/operator/my-batches", icon: PackageCheck },
     { label: "Profile", href: "/dashboard/profile", icon: UserRound },
   ],
   user: [

@@ -1,0 +1,158 @@
+"use client";
+
+// Show the operator's add-batch form UI. Submission and API calls come later.
+import {
+  CalendarDays,
+  CircleDollarSign,
+  Image as ImageIcon,
+  Info,
+  Leaf,
+  MapPin,
+  Package,
+  Scale,
+  Sprout,
+  UserRound,
+} from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { PageHeading } from "../admin/shared";
+
+const activeCrops = ["Tomato", "Potato", "Rice", "Onion", "Cabbage"];
+
+function Field({ label, htmlFor, icon: Icon, suffix, children }) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={htmlFor} className="text-[#354239]">{label}</Label>
+      <div className="relative">
+        {Icon ? (
+          <Icon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#879289]" />
+        ) : null}
+        {children}
+        {suffix ? (
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#879289]">{suffix}</span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export default function AddBatchPage() {
+  return (
+    <div className="mx-auto max-w-[1200px]">
+      <PageHeading
+        eyebrow="Operator workspace"
+        title="Add a batch"
+        description="Create a harvest listing for buyers. Only verified operators can publish batches."
+      />
+
+      <section className="mb-6 rounded-2xl border border-[#D9E7D6] bg-[#F2F8F0] p-5">
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-[#4D8B57]">
+            <UserRound size={19} />
+          </span>
+          <div>
+            <p className="font-semibold text-[#26332B]">Operator details</p>
+            <p className="mt-1 text-sm text-[#68736A]">
+              Read-only details are taken from the signed-in session.
+            </p>
+            <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+              <p><span className="text-[#879289]">Name: </span><span className="font-medium text-[#354239]">Green Valley Farm</span></p>
+              <p><span className="text-[#879289]">Email: </span><span className="font-medium text-[#354239]">operator@krishihaat.com</span></p>
+              <p><span className="text-[#879289]">Farm: </span><span className="font-medium text-[#354239]">Green Valley Group</span></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <form className="rounded-2xl border border-[#E2E8DF] bg-white p-5 sm:p-7">
+        <div className="mb-6 flex items-center gap-2 border-b border-[#EEF1EC] pb-5">
+          <span className="grid size-10 place-items-center rounded-xl bg-[#EDF3E8] text-[#245B3A]"><Sprout size={19} /></span>
+          <div>
+            <h3 className="font-semibold text-[#26332B]">Batch information</h3>
+            <p className="text-xs text-[#879289]">All fields are required.</p>
+          </div>
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="crop" className="text-[#354239]">Crop</Label>
+            <Select>
+              <SelectTrigger id="crop" className="h-11 w-full rounded-xl border-[#DCE4D8] bg-white px-3 text-sm">
+                <SelectValue placeholder="Select an active crop" />
+              </SelectTrigger>
+              <SelectContent>
+                {activeCrops.map((crop) => <SelectItem key={crop} value={crop}>{crop}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Field label="Title" htmlFor="title" icon={Package}>
+            <Input id="title" placeholder="Fresh tomato harvest" className="h-11 rounded-xl border-[#DCE4D8] pl-9" required />
+          </Field>
+
+          <Field label="Image" htmlFor="image" icon={ImageIcon}>
+            <Input id="image" type="url" placeholder="https://..." className="h-11 rounded-xl border-[#DCE4D8] pl-9" required />
+          </Field>
+
+          <Field label="District" htmlFor="district" icon={MapPin}>
+            <Input id="district" placeholder="Dhaka" className="h-11 rounded-xl border-[#DCE4D8] pl-9" required />
+          </Field>
+
+          <Field label="Harvest date" htmlFor="harvest-date" icon={CalendarDays}>
+            <Input id="harvest-date" type="date" className="h-11 rounded-xl border-[#DCE4D8] pl-9" required />
+          </Field>
+
+          <Field label="Total kg" htmlFor="total-kg" icon={Scale} suffix="kg">
+            <Input id="total-kg" type="number" min="1" step="1" placeholder="500" className="h-11 rounded-xl border-[#DCE4D8] pl-9 pr-12" required />
+          </Field>
+
+          <Field label="Price per kg" htmlFor="price" icon={CircleDollarSign} suffix="BDT">
+            <Input id="price" type="number" min="1" step="1" placeholder="45" className="h-11 rounded-xl border-[#DCE4D8] pl-9 pr-14" required />
+          </Field>
+
+          <Field label="Minimum order" htmlFor="minimum-order" icon={Leaf} suffix="kg">
+            <Input id="minimum-order" type="number" min="1" step="1" placeholder="5" className="h-11 rounded-xl border-[#DCE4D8] pl-9 pr-12" required />
+          </Field>
+
+          <Field label="Delivery charge" htmlFor="delivery-charge" icon={CircleDollarSign} suffix="BDT">
+            <Input id="delivery-charge" type="number" min="0" step="1" placeholder="60" className="h-11 rounded-xl border-[#DCE4D8] pl-9 pr-14" required />
+          </Field>
+        </div>
+
+        <div className="mt-5 space-y-2">
+          <Label htmlFor="description" className="text-[#354239]">Description</Label>
+          <textarea
+            id="description"
+            rows={4}
+            placeholder="Describe the harvest quality, packing, and delivery details..."
+            className="w-full rounded-xl border border-[#DCE4D8] bg-white px-3 py-3 text-sm text-[#26332B] outline-none placeholder:text-[#9AA49B] focus-visible:border-[#4D8B57] focus-visible:ring-2 focus-visible:ring-[#4D8B57]/20"
+            required
+          />
+        </div>
+
+        <div className="mt-5 flex items-start gap-2 rounded-xl bg-[#F7F9F5] px-4 py-3 text-sm text-[#68736A]">
+          <Info size={16} className="mt-0.5 shrink-0 text-[#4D8B57]" />
+          The batch will be saved with status <strong className="font-semibold text-[#354239]">open</strong> and available kg equal to total kg.
+        </div>
+
+        <div className="mt-7 flex flex-col-reverse gap-3 border-t border-[#EEF1EC] pt-6 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" className="rounded-full" render={<Link href="/dashboard/operator/my-batches" />} nativeButton={false}>
+            Cancel
+          </Button>
+          <Button type="button" className="rounded-full bg-[#245B3A] text-white hover:bg-[#19482d]">
+            Save batch
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}
