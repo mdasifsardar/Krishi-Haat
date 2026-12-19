@@ -1,8 +1,9 @@
 "use client";
 
 // Render a read-only batch table with a status filter and no seeded records.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Leaf } from "lucide-react";
+import { toast } from "sonner";
 import {
   Select,
   SelectContent,
@@ -11,12 +12,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { EmptyTableState, PageHeading, StatusBadge, TableFrame } from "./shared";
+import { getAdminBatches } from "@/lib/actions/admin";
 
 export default function AdminBatchesPage() {
   const [status, setStatus] = useState("All statuses");
-  const batches = [];
+  const [batches, setBatches] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    getAdminBatches().then((result) => { if (active) setBatches(result.batches || []); })
+      .catch((error) => toast.error(error.message))
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, []);
   const filteredBatches = batches.filter(
-    (batch) => status === "All statuses" || batch.status === status,
+    (batch) => status === "All statuses" || String(batch.status || "").toLowerCase() === status.toLowerCase(),
   );
 
   return (
@@ -61,21 +71,23 @@ export default function AdminBatchesPage() {
             </tr>
           </thead>
           <tbody>
-            {filteredBatches.length === 0 ? (
+            {isLoading ? (
+              <EmptyTableState columns={6} message="Loading batches..." />
+            ) : filteredBatches.length === 0 ? (
               <EmptyTableState columns={6} message="No batches match this status." />
             ) : (
               filteredBatches.map((batch) => (
-                <tr key={batch.id} className="border-b border-[#EEF1EC] last:border-0">
-                  <td className="px-5 py-4 font-semibold text-[#354239]">{batch.id}</td>
-                  <td className="px-5 py-4 text-[#59675D]">{batch.operator}</td>
+                <tr key={batch._id} className="border-b border-[#EEF1EC] last:border-0">
+                  <td className="px-5 py-4 font-semibold text-[#354239]">{batch.name || batch.title || String(batch._id).slice(-6)}</td>
+                  <td className="px-5 py-4 text-[#59675D]">{batch.operatorRecord?.name || batch.operatorName || batch.operator || "—"}</td>
                   <td className="px-5 py-4">
                     <span className="inline-flex items-center gap-2 text-[#59675D]">
-                      <Leaf size={15} className="text-[#4D8B57]" /> {batch.crop}
+                      <Leaf size={15} className="text-[#4D8B57]" /> {batch.cropRecord?.name || batch.cropName || batch.crop || "—"}
                     </span>
                   </td>
-                  <td className="px-5 py-4 text-[#59675D]">{batch.harvest}</td>
-                  <td className="px-5 py-4 text-[#59675D]">{batch.sold} / {batch.total} kg</td>
-                  <td className="px-5 py-4"><StatusBadge status={batch.status} /></td>
+                  <td className="px-5 py-4 text-[#59675D]">{batch.harvestDate || batch.harvest ? new Date(batch.harvestDate || batch.harvest).toLocaleDateString() : "—"}</td>
+                  <td className="px-5 py-4 text-[#59675D]">{batch.soldKg ?? batch.sold ?? 0} / {batch.totalKg ?? batch.total ?? 0} kg</td>
+                  <td className="px-5 py-4"><StatusBadge status={batch.status || "Unknown"} /></td>
                 </tr>
               ))
             )}

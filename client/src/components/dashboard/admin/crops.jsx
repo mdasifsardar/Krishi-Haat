@@ -1,7 +1,7 @@
 "use client";
 
 // Provide crop catalog editing controls with no seeded sample records.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { EmptyTableState, PageHeading, TableFrame } from "./shared";
+import { createAdminCrop, deleteAdminCrop, editAdminCrop, getAdminCrops, setAdminCropStatus } from "@/lib/actions/admin";
 
 // Keep crop creation and editing in one modal component.
 function CropModal({ crop, onClose, onSave }) {
@@ -166,37 +167,44 @@ export default function AdminCropsPage() {
   const [crops, setCrops] = useState([]);
   const [editingCrop, setEditingCrop] = useState(undefined);
   const [search, setSearch] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Read the crop list from the protected admin API.
+  useEffect(() => {
+    let active = true;
+    getAdminCrops().then((result) => {
+      if (active) setCrops(result.crops || []);
+    }).catch((error) => toast.error(error.message)).finally(() => {
+      if (active) setIsLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
   const filteredCrops = crops.filter((crop) =>
     `${crop.name} ${crop.category}`.toLowerCase().includes(search.toLowerCase()),
   );
 
   // Add a crop or update the selected crop in local state.
-  const saveCrop = (form) => {
-    if (editingCrop?.id) {
-      setCrops((current) =>
-        current.map((crop) =>
-          crop.id === editingCrop.id ? { ...crop, ...form } : crop,
-        ),
-      );
-      toast.success("Crop updated.");
-    } else {
-      setCrops((current) => [
-        ...current,
-        { ...form, id: Date.now(), active: true, usedInBatch: false },
-      ]);
-      toast.success("Crop added to the catalog.");
-    }
-    setEditingCrop(undefined);
+  const saveCrop = async (form) => {
+    try {
+      if (editingCrop?._id) {
+        const result = await editAdminCrop(editingCrop._id, form);
+        setCrops((current) => current.map((crop) => crop._id === editingCrop._id ? result.crop : crop));
+        toast.success("Crop updated.");
+      } else {
+        const result = await createAdminCrop(form);
+        setCrops((current) => [...current, result.crop]);
+        toast.success("Crop added to the catalog.");
+      }
+      setEditingCrop(undefined);
+    } catch (error) { toast.error(error.message); }
   };
 
   // Prevent deletion if a live crop record indicates it belongs to a batch.
   const deleteCrop = (crop) => {
-    if (crop.usedInBatch) {
-      toast.error("This crop cannot be deleted while a batch uses it.");
-      return;
-    }
-    setCrops((current) => current.filter((item) => item.id !== crop.id));
-    toast.success("Crop deleted.");
+    deleteAdminCrop(crop._id).then(() => {
+      setCrops((current) => current.filter((item) => item._id !== crop._id));
+      toast.success("Crop deleted.");
+    }).catch((error) => toast.error(error.message));
   };
 
   return (
@@ -223,7 +231,7 @@ export default function AdminCropsPage() {
               Crop catalog <span className="ml-1 text-xs font-normal text-[#879289]">{crops.length} crops</span>
             </p>
             <p className="mt-1 text-xs text-[#879289]">
-              Crop records will appear here when connected.
+              Crop details are saved to the catalog.
             </p>
           </div>
           <div className="relative w-full sm:max-w-xs">
@@ -248,7 +256,9 @@ export default function AdminCropsPage() {
             </tr>
           </thead>
           <tbody>
-            {filteredCrops.length === 0 ? (
+            {isLoading ? (
+              <EmptyTableState columns={5} message="Loading crops..." />
+            ) : filteredCrops.length === 0 ? (
               <EmptyTableState columns={5} message="No crops found." />
             ) : (
               filteredCrops.map((crop) => (
@@ -283,7 +293,7 @@ export default function AdminCropsPage() {
                       <Button
                         type="button"
                         variant="ghost"
-                        onClick={() => setCrops((current) => current.map((item) => item.id === crop.id ? { ...item, active: !item.active } : item))}
+                        onClick={() => setAdminCropStatus(crop._id, !crop.active).then((result) => setCrops((current) => current.map((item) => item._id === crop._id ? result.crop : item))).catch((error) => toast.error(error.message))}
                         className="h-9 rounded-lg px-2 text-xs text-[#4D8B57]"
                       >
                         {crop.active ? "Deactivate" : "Activate"}

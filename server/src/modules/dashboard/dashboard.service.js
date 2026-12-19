@@ -6,13 +6,11 @@ const getAccountCounts = async () => {
   const pipeline = [
     // Only include the three account types used by this project.
     { $match: { role: { $in: ["user", "operator", "admin"] } } },
-    // Count each account type. The $sum expressions add one for each match.
+    // Count total users and the operator verification queue.
     {
       $group: {
         _id: null,
-        totalUsers: {
-          $sum: { $cond: [{ $eq: ["$role", "user"] }, 1, 0] },
-        },
+        totalUsers: { $sum: 1 },
         totalOperators: {
           $sum: { $cond: [{ $eq: ["$role", "operator"] }, 1, 0] },
         },

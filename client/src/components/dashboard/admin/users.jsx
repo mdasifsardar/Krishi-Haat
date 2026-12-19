@@ -152,7 +152,7 @@ export default function AdminUsersPage() {
             ) : (
               filteredUsers.map((user) => (
                 <tr
-                  key={user._id}
+                  key={user._id || user.email}
                   className="border-b border-[#EEF1EC] last:border-0"
                 >
                   <td className="px-5 py-4">

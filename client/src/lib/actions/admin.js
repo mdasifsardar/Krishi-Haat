@@ -26,3 +26,18 @@ export const getAdminOverview = async () => {
     errorMessage: "Could not load administrator overview.",
   });
 };
+
+// Get the crop records used by the admin catalog.
+export const getAdminCrops = async () => apiRequest("/admin/crops", { errorMessage: "Could not load crops." });
+// Create a crop record.
+export const createAdminCrop = async (crop) => apiRequest("/admin/crops", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(crop), errorMessage: "Could not add crop." });
+// Update an existing crop record.
+export const editAdminCrop = async (id, crop) => apiRequest(`/admin/crops/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(crop), errorMessage: "Could not update crop." });
+// Activate or deactivate a crop.
+export const setAdminCropStatus = async (id, active) => apiRequest(`/admin/crops/${id}/status`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ active }), errorMessage: "Could not update crop status." });
+// Delete a crop only when the server confirms that no batch uses it.
+export const deleteAdminCrop = async (id) => apiRequest(`/admin/crops/${id}`, { method: "DELETE", errorMessage: "Could not delete crop." });
+// Load all harvest batches.
+export const getAdminBatches = async () => apiRequest("/admin/batches", { errorMessage: "Could not load batches." });
+// Load payment history.
+export const getAdminTransactions = async () => apiRequest("/admin/transactions", { errorMessage: "Could not load transactions." });

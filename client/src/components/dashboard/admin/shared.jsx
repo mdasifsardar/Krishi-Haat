@@ -42,10 +42,11 @@ export function EmptyTableState({ columns, message }) {
 
 // Give order and payment statuses a consistent visual treatment.
 export function StatusBadge({ status }) {
+  const normalizedStatus = String(status || "").toLowerCase();
   const styles =
-    status === "Paid" || status === "Completed"
+    ["paid", "success", "succeeded", "completed", "active", "open"].includes(normalizedStatus)
       ? "bg-[#EAF4E8] text-[#397246]"
-      : status === "Pending" || status === "Open"
+      : ["pending", "processing"].includes(normalizedStatus)
         ? "bg-[#FFF5DE] text-[#956A25]"
         : "bg-[#FCEDEB] text-[#B84036]";
 
