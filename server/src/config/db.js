@@ -3,7 +3,7 @@ import "dotenv/config";
 
 export async function connectToMongoDB() {
   try {
-    await mongoose.connect(process.env.DB_URL, { dbName: "krishi-haat" });
+    await mongoose.connect(process.env.DB_URL);
     console.log("You successfully connected to MongoDB!");
     return mongoose.connection;
   } catch (err) {
