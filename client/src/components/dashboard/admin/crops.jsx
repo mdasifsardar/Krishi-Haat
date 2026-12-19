@@ -1,0 +1,274 @@
+"use client";
+
+// Provide crop catalog editing controls with no seeded sample records.
+import { useState } from "react";
+import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { EmptyTableState, PageHeading, TableFrame } from "./shared";
+
+// Keep crop creation and editing in one modal component.
+function CropModal({ crop, onClose, onSave }) {
+  const [form, setForm] = useState({
+    name: crop?.name || "",
+    category: crop?.category || "Vegetable",
+    season: crop?.season || "Winter",
+    image: crop?.image || "",
+  });
+
+  // Keep editable crop attributes inside the modal's controlled state.
+  const updateField = (event) => {
+    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-[#17251b]/45 p-4"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="crop-modal-title"
+        className="w-full max-w-lg rounded-3xl border border-[#E2E8DF] bg-white p-5 shadow-2xl sm:p-7"
+      >
+        <div className="mb-6 flex items-start justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#4D8B57]">
+              Crop catalog
+            </p>
+            <h3 id="crop-modal-title" className="mt-1 text-xl font-semibold text-[#26332B]">
+              {crop ? "Edit crop" : "Add a crop"}
+            </h3>
+          </div>
+          <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close crop form">
+            <X size={18} />
+          </Button>
+        </div>
+
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSave(form);
+          }}
+          className="space-y-4"
+        >
+          <label className="block space-y-2 text-sm font-medium text-[#354239]">
+            Crop name
+            <Input
+              name="name"
+              value={form.name}
+              onChange={updateField}
+              required
+              placeholder="Crop name"
+              className="h-11 rounded-xl border-[#DCE4D8]"
+            />
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block space-y-2 text-sm font-medium text-[#354239]">
+              Category
+              <select
+                name="category"
+                value={form.category}
+                onChange={updateField}
+                className="h-11 w-full rounded-xl border border-[#DCE4D8] bg-white px-3 text-sm"
+              >
+                <option>Vegetable</option>
+                <option>Fruit</option>
+                <option>Grain</option>
+                <option>Dairy</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label className="block space-y-2 text-sm font-medium text-[#354239]">
+              Season
+              <select
+                name="season"
+                value={form.season}
+                onChange={updateField}
+                className="h-11 w-full rounded-xl border border-[#DCE4D8] bg-white px-3 text-sm"
+              >
+                <option>Summer</option>
+                <option>Monsoon</option>
+                <option>Winter</option>
+                <option>Year-round</option>
+              </select>
+            </label>
+          </div>
+          <label className="block space-y-2 text-sm font-medium text-[#354239]">
+            Image URL
+            <Input
+              name="image"
+              value={form.image}
+              onChange={updateField}
+              placeholder="https://..."
+              className="h-11 rounded-xl border-[#DCE4D8]"
+            />
+          </label>
+          <div className="flex justify-end gap-3 pt-2">
+            <Button type="button" variant="outline" onClick={onClose} className="rounded-full">
+              Cancel
+            </Button>
+            <Button type="submit" className="rounded-full bg-[#245B3A] text-white hover:bg-[#19482d]">
+              Save crop
+            </Button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+// Render searchable crop management with local controls ready for API wiring.
+export default function AdminCropsPage() {
+  const [crops, setCrops] = useState([]);
+  const [editingCrop, setEditingCrop] = useState(undefined);
+  const [search, setSearch] = useState("");
+  const filteredCrops = crops.filter((crop) =>
+    `${crop.name} ${crop.category}`.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  // Add a crop or update the selected crop in local state.
+  const saveCrop = (form) => {
+    if (editingCrop?.id) {
+      setCrops((current) =>
+        current.map((crop) =>
+          crop.id === editingCrop.id ? { ...crop, ...form } : crop,
+        ),
+      );
+      toast.success("Crop updated.");
+    } else {
+      setCrops((current) => [
+        ...current,
+        { ...form, id: Date.now(), active: true, usedInBatch: false },
+      ]);
+      toast.success("Crop added to the catalog.");
+    }
+    setEditingCrop(undefined);
+  };
+
+  // Prevent deletion if a live crop record indicates it belongs to a batch.
+  const deleteCrop = (crop) => {
+    if (crop.usedInBatch) {
+      toast.error("This crop cannot be deleted while a batch uses it.");
+      return;
+    }
+    setCrops((current) => current.filter((item) => item.id !== crop.id));
+    toast.success("Crop deleted.");
+  };
+
+  return (
+    <div className="mx-auto max-w-[1440px]">
+      <PageHeading
+        eyebrow="Catalog management"
+        title="Manage crops"
+        description="Maintain the crop catalog offered by farmer groups across the marketplace."
+        action={
+          <Button
+            type="button"
+            onClick={() => setEditingCrop(null)}
+            className="h-11 rounded-full bg-[#245B3A] px-5 text-white hover:bg-[#19482d]"
+          >
+            <Plus size={17} /> Add crop
+          </Button>
+        }
+      />
+
+      <section className="overflow-hidden rounded-2xl border border-[#E2E8DF] bg-white">
+        <div className="flex flex-col gap-3 border-b border-[#E9EDE7] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div>
+            <p className="font-semibold text-[#26332B]">
+              Crop catalog <span className="ml-1 text-xs font-normal text-[#879289]">{crops.length} crops</span>
+            </p>
+            <p className="mt-1 text-xs text-[#879289]">
+              Crop records will appear here when connected.
+            </p>
+          </div>
+          <div className="relative w-full sm:max-w-xs">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#879289]" />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search crops"
+              className="h-10 rounded-xl border-[#DCE4D8] pl-9"
+            />
+          </div>
+        </div>
+
+        <TableFrame>
+          <thead>
+            <tr className="border-b border-[#E9EDE7] bg-[#FAFBF9] text-xs font-semibold uppercase tracking-wide text-[#879289]">
+              <th className="px-5 py-4">Crop</th>
+              <th className="px-5 py-4">Category</th>
+              <th className="px-5 py-4">Season</th>
+              <th className="px-5 py-4">Status</th>
+              <th className="px-5 py-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredCrops.length === 0 ? (
+              <EmptyTableState columns={5} message="No crops found." />
+            ) : (
+              filteredCrops.map((crop) => (
+                <tr key={crop.id} className="border-b border-[#EEF1EC] last:border-0">
+                  <td className="px-5 py-4">
+                    <div className="flex items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="size-11 shrink-0 rounded-xl bg-cover bg-center"
+                        style={crop.image ? { backgroundImage: `url('${crop.image}')` } : undefined}
+                      />
+                      <div>
+                        <p className="font-semibold text-[#354239]">{crop.name}</p>
+                        <p className="mt-0.5 text-xs text-[#879289]">
+                          {crop.usedInBatch ? "Used in active batch" : "No active batch"}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-5 py-4 text-[#59675D]">{crop.category}</td>
+                  <td className="px-5 py-4 text-[#59675D]">{crop.season}</td>
+                  <td className="px-5 py-4">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${crop.active ? "bg-[#EAF4E8] text-[#397246]" : "bg-[#F1F2F0] text-[#737D75]"}`}>
+                      {crop.active ? "Active" : "Inactive"}
+                    </span>
+                  </td>
+                  <td className="px-5 py-4">
+                    <div className="flex justify-end gap-1">
+                      <Button type="button" variant="ghost" size="icon" aria-label={`Edit ${crop.name}`} onClick={() => setEditingCrop(crop)}>
+                        <Pencil size={16} />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setCrops((current) => current.map((item) => item.id === crop.id ? { ...item, active: !item.active } : item))}
+                        className="h-9 rounded-lg px-2 text-xs text-[#4D8B57]"
+                      >
+                        {crop.active ? "Deactivate" : "Activate"}
+                      </Button>
+                      <Button type="button" variant="ghost" size="icon" aria-label={`Delete ${crop.name}`} onClick={() => deleteCrop(crop)} className="text-[#B84036] hover:text-[#B84036]">
+                        <Trash2 size={16} />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </TableFrame>
+      </section>
+
+      {editingCrop !== undefined ? (
+        <CropModal
+          crop={editingCrop}
+          onClose={() => setEditingCrop(undefined)}
+          onSave={saveCrop}
+        />
+      ) : null}
+    </div>
+  );
+}

@@ -86,6 +86,9 @@ export default function Navbar({ user = null, onLogout, showAI = false }) {
       ]
     : publicLinks;
 
+  // Use the dashboard's own workspace header and navigation on all dashboard routes.
+  if (pathname.startsWith("/dashboard")) return null;
+
   return (
     <header className="sticky top-0 z-50 border-b border-[#E2E8DF] bg-[#F8F7F1]/95 shadow-[0_3px_18px_rgba(36,91,58,0.04)] backdrop-blur-md">
       <nav

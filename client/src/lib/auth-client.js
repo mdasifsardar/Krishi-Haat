@@ -10,6 +10,7 @@ export const authClient = createAuthClient({
         role: { type: "string" },
         phone: { type: "string" },
         district: { type: "string" },
+        address: { type: "string" },
         farmName: { type: "string" },
       },
     }),
