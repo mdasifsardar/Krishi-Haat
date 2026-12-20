@@ -6,10 +6,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   ArrowLeft,
-  BarChart3,
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
+  CreditCard,
   Home,
   Leaf,
   LayoutDashboard,
@@ -47,13 +47,15 @@ const roleMenus = {
   user: [
     { label: "Overview", href: "/dashboard/user", icon: LayoutDashboard },
     { label: "My Orders", href: "/dashboard/user/orders", icon: PackageCheck },
+    { label: "Payment History", href: "/dashboard/user/payments", icon: CreditCard },
     { label: "Profile", href: "/dashboard/profile", icon: UserRound },
   ],
 };
 
-// Create an exact active state for the dashboard overview and nested routes.
+// Keep overview links exact so nested operator pages do not highlight Overview.
 function isRouteActive(pathname, href) {
-  return pathname === href || (href !== "/dashboard/admin" && pathname.startsWith(`${href}/`));
+  const overviewHrefs = ["/dashboard/admin", "/dashboard/operator", "/dashboard/user"];
+  return pathname === href || (!overviewHrefs.includes(href) && pathname.startsWith(`${href}/`));
 }
 
 // Render links with labels on wide screens and accessible icon buttons when collapsed.
