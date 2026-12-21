@@ -13,7 +13,7 @@ export const auth = betterAuth({
     additionalFields: {
       role: {
         type: "string",
-        required: false,
+        required: true,
         defaultValue: "user",
       },
       phone: { type: "string", required: false },
@@ -49,7 +49,8 @@ export const auth = betterAuth({
       }
 
       // Allow only the two public roles; every unexpected value becomes a buyer.
-      const role = body.role === "operator" ? "operator" : "user";
+      const allowedRoles = ["user", "operator"];
+      const role = allowedRoles.includes(body.role) ? body.role : "user";
       const farmName =
         typeof body.farmName === "string" ? body.farmName.trim() : "";
 
@@ -77,7 +78,8 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
-          const role = user.role === "operator" ? "operator" : "user";
+          const allowedRoles = ["user", "operator"];
+          const role = allowedRoles.includes(user.role) ? user.role : "user";
           const farmName =
             typeof user.farmName === "string" ? user.farmName.trim() : "";
 

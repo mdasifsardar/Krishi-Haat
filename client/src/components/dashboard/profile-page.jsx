@@ -80,6 +80,21 @@ function ProfileEditor({ user, refetch }) {
       [event.target.name]: event.target.value,
     }));
 
+  // Read a selected image file and store it as a preview/data URL.
+  const handlePhotoUpload = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select an image file.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setForm((current) => ({ ...current, image: String(reader.result || "") }));
+    };
+    reader.readAsDataURL(file);
+  };
+
   // Save profile details and refresh the session so shared headers use the new values.
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -148,12 +163,35 @@ function ProfileEditor({ user, refetch }) {
             </AvatarFallback>
           </Avatar>
 
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="font-semibold text-[#26332B]">Profile photo</p>
-
             <p className="mt-1 text-xs text-[#879289]">
-              Add a public image URL to use your photo in the navbar.
+              Upload a photo or paste a public image URL.
             </p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Label
+                htmlFor="profile-photo"
+                className="inline-flex h-10 cursor-pointer items-center rounded-full border border-[#DCE4D8] bg-white px-4 text-sm font-medium text-[#354239] hover:bg-[#F5F7F2]"
+              >
+                Upload photo
+              </Label>
+              <input
+                id="profile-photo"
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                className="sr-only"
+              />
+              {form.image ? (
+                <button
+                  type="button"
+                  onClick={() => setForm((current) => ({ ...current, image: "" }))}
+                  className="text-sm text-[#B84036] hover:underline"
+                >
+                  Remove photo
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <span className="ml-auto hidden rounded-xl bg-[#EDF3E8] p-3 text-[#245B3A] sm:block">
