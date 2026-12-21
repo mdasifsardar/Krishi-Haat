@@ -1,6 +1,7 @@
 import {
   fetchAdminUsers,
   setOperatorVerification,
+  updateProfile as updateProfileRecord,
 } from "./user.service.js";
 
 // Handle the admin users list request.
@@ -34,6 +35,23 @@ export const updateOperatorVerification = async (req, res) => {
     return res.status(error.status || 500).json({
       success: false,
       message: error.message || "Could not update operator verification.",
+    });
+  }
+};
+
+// Update the signed-in user's profile.
+export const updateProfile = async (req, res) => {
+  try {
+    const user = await updateProfileRecord(req.authUser._id, req.body || {}, req.authUser.role);
+    return res.status(200).json({
+      success: true,
+      message: "Profile updated.",
+      user,
+    });
+  } catch (error) {
+    return res.status(error.status || 500).json({
+      success: false,
+      message: error.message || "Could not update profile.",
     });
   }
 };

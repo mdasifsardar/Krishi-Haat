@@ -1,25 +1,26 @@
 import { db } from "../../config/db.js";
+import { ALL_ROLES, ROLES } from "../../constants/roles.js";
 import { userCollection } from "../user/user.model.js";
 
 // Count users and operators with one MongoDB aggregation pipeline.
 const getAccountCounts = async () => {
   const pipeline = [
     // Only include the three account types used by this project.
-    { $match: { role: { $in: ["user", "operator", "admin"] } } },
+    { $match: { role: { $in: ALL_ROLES } } },
     // Count total users and the operator verification queue.
     {
       $group: {
         _id: null,
         totalUsers: { $sum: 1 },
         totalOperators: {
-          $sum: { $cond: [{ $eq: ["$role", "operator"] }, 1, 0] },
+          $sum: { $cond: [{ $eq: ["$role", ROLES.OPERATOR] }, 1, 0] },
         },
         waitingOperators: {
           $sum: {
             $cond: [
               {
                 $and: [
-                  { $eq: ["$role", "operator"] },
+                  { $eq: ["$role", ROLES.OPERATOR] },
                   { $ne: ["$isVerified", true] },
                 ],
               },
@@ -163,5 +164,65 @@ export const getOperatorOverview = async (operatorId) => {
     activeBatches: totals.activeBatches || 0,
     totalKg: totals.totalKg || 0,
     soldKg: totals.soldKg || 0,
+  };
+};
+
+// Load the overview numbers that belong to one signed-in buyer.
+export const getUserOverview = async (buyerId) => {
+  // Match both ObjectId and text forms of the buyer id used by older records.
+  const buyerIds = [buyerId];
+  if (buyerId?.toHexString) {
+    buyerIds.push(buyerId.toHexString());
+  }
+  const idFilter = { $in: buyerIds };
+
+  const [orderTotals] = await db
+    .collection("orders")
+    .aggregate([
+      { $match: { buyerId: idFilter } },
+      {
+        $group: {
+          _id: null,
+          totalOrders: { $sum: 1 },
+          activeOrders: {
+            $sum: {
+              $cond: [
+                { $in: ["$status", ["Confirmed", "Dispatched"]] },
+                1,
+                0,
+              ],
+            },
+          },
+          totalKg: {
+            $sum: { $ifNull: ["$quantityKg", { $ifNull: ["$kg", 0] }] },
+          },
+        },
+      },
+    ])
+    .toArray();
+
+  const [paymentTotals] = await db
+    .collection("payments")
+    .aggregate([
+      { $match: { buyerId: idFilter } },
+      {
+        $group: {
+          _id: null,
+          totalSpent: {
+            $sum: { $ifNull: ["$amount", { $ifNull: ["$totalAmount", 0] }] },
+          },
+        },
+      },
+    ])
+    .toArray();
+
+  const orders = orderTotals || {};
+  const payments = paymentTotals || {};
+
+  return {
+    totalOrders: orders.totalOrders || 0,
+    activeOrders: orders.activeOrders || 0,
+    totalKg: orders.totalKg || 0,
+    totalSpent: payments.totalSpent || 0,
   };
 };

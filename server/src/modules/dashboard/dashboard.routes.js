@@ -3,15 +3,17 @@ import {
   authenticate,
   verifyAdmin,
   verifyOperator,
+  verifyUser,
 } from "../../middleware/auth.middleware.js";
 import {
   getAdminOverview,
   getOperatorOverview,
+  getUserOverview,
 } from "./dashboard.controller.js";
 
 export const dashboardRouter = Router();
 
-// Only admins can read admin overview numbers.
+// Each overview is readable only by the role that owns that workspace.
 dashboardRouter.get(
   "/admin/overview",
   authenticate,
@@ -19,10 +21,16 @@ dashboardRouter.get(
   getAdminOverview,
 );
 
-// Only operators can read operator overview numbers.
 dashboardRouter.get(
   "/operator/overview",
   authenticate,
   verifyOperator,
   getOperatorOverview,
+);
+
+dashboardRouter.get(
+  "/user/overview",
+  authenticate,
+  verifyUser,
+  getUserOverview,
 );

@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "../config/db.js";
+import { ROLES } from "../constants/roles.js";
 import { userCollection } from "../modules/user/user.model.js";
 
 // Authenticate a request using the Better Auth session cookie.
@@ -83,19 +84,29 @@ export const authenticate = async (req, res, next) => {
   }
 };
 
-// Create a middleware function that checks for one required role.
-const requireRole = (role) => (req, res, next) => {
-  if (req.authUser?.role !== role) {
-    return res.status(403).json({
-      success: false,
-      message: `${role} access only.`,
-    });
-  }
+// Normalize stored roles so a stray space or casing never blocks a valid account.
+const normalizeRole = (role) =>
+  typeof role === "string" ? role.trim().toLowerCase() : "";
 
-  return next();
+// Build a guard that allows only the declared roles. Use after authenticate.
+export const requireRoles = (...allowedRoles) => {
+  const roles = allowedRoles.map(normalizeRole);
+
+  return (req, res, next) => {
+    const currentRole = normalizeRole(req.authUser?.role);
+
+    if (!roles.includes(currentRole)) {
+      return res.status(403).json({
+        success: false,
+        message: `${roles.join(" or ")} access only.`,
+      });
+    }
+
+    return next();
+  };
 };
 
-// Use these role checks after authenticate on protected routes.
-export const verifyUser = requireRole("user");
-export const verifyOperator = requireRole("operator");
-export const verifyAdmin = requireRole("admin");
+// One guard per declared role; each route allows only its owning role.
+export const verifyUser = requireRoles(ROLES.BUYER);
+export const verifyOperator = requireRoles(ROLES.OPERATOR);
+export const verifyAdmin = requireRoles(ROLES.ADMIN);
