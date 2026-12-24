@@ -1,18 +1,31 @@
 "use client";
 
-// User dashboard overview UI only. Data will be connected later.
+// Show the signed-in buyer's real overview numbers.
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { CircleDollarSign, Package, Scale, ShoppingBag } from "lucide-react";
+import { getUserOverview } from "@/lib/actions/user";
 import { PageHeading } from "../admin/shared";
 import BatchCard from "../operator/batch-card";
 
-const stats = [
-  { key: "totalOrders", label: "Total orders", value: 18, icon: Package, note: "All your orders" },
-  { key: "activeOrders", label: "Active orders", value: 5, icon: ShoppingBag, note: "Confirmed and dispatched" },
-  { key: "totalKgPurchased", label: "Total kg purchased", value: 240, icon: Scale, suffix: "kg", note: "From completed orders" },
-  { key: "totalSpent", label: "Total spent", value: "BDT 12,400", icon: CircleDollarSign, note: "Paid marketplace total" },
-];
-
 export default function UserOverviewPage() {
+  const [overview, setOverview] = useState({});
+
+  useEffect(() => {
+    let active = true;
+    getUserOverview()
+      .then((result) => { if (active) setOverview(result); })
+      .catch((error) => toast.error(error.message));
+    return () => { active = false; };
+  }, []);
+
+  const stats = [
+    { key: "totalOrders", label: "Total orders", value: overview.totalOrders || 0, icon: Package, note: "All your orders" },
+    { key: "activeOrders", label: "Active orders", value: overview.activeOrders || 0, icon: ShoppingBag, note: "Confirmed and dispatched" },
+    { key: "totalKgPurchased", label: "Total kg purchased", value: overview.totalKg || 0, icon: Scale, suffix: "kg", note: "From completed orders" },
+    { key: "totalSpent", label: "Total spent", value: `BDT ${(overview.totalSpent || 0).toLocaleString("en-BD")}`, icon: CircleDollarSign, note: "Paid marketplace total" },
+  ];
+
   return (
     <div className="mx-auto max-w-[1440px]">
       <PageHeading

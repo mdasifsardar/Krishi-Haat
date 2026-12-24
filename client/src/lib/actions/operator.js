@@ -6,3 +6,17 @@ export const getOperatorOverview = async () => {
     errorMessage: "Could not load operator overview.",
   });
 };
+
+// Get active crops for the add-batch form.
+export const getActiveCrops = async () => {
+  return apiRequest("/batches/crops", {
+    errorMessage: "Could not load active crops.",
+  });
+};
+
+// Get batches posted by the signed-in operator.
+export const getMyBatches = async () => {
+  return apiRequest("/batches/mine", {
+    errorMessage: "Could not load your batches.",
+  });
+};

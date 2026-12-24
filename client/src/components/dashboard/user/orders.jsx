@@ -1,6 +1,6 @@
 "use client";
 
-// User orders UI only. Data and actions will be connected later.
+// User orders UI. Real order rows appear once the order flow is connected.
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -13,13 +13,8 @@ import {
 } from "@/components/ui/select";
 import { EmptyTableState, PageHeading, StatusBadge, TableFrame } from "../admin/shared";
 
-const orders = [
-  { id: "o1", image: "", title: "Fresh Tomato Harvest", farmName: "Green Valley Group", kg: 10, amount: 450, harvestDate: "2026-12-14", orderStatus: "Confirmed", paymentStatus: "Paid" },
-  { id: "o2", image: "", title: "Winter Potato Batch", farmName: "Riverbank Farmers", kg: 25, amount: 860, harvestDate: "2026-12-10", orderStatus: "Dispatched", paymentStatus: "Paid" },
-  { id: "o3", image: "", title: "Organic Rice Batch", farmName: "Sunrise Cooperative", kg: 20, amount: 1200, harvestDate: "2026-11-30", orderStatus: "Delivered", paymentStatus: "Paid" },
-  { id: "o4", image: "", title: "Monsoon Onion Batch", farmName: "Delta Growers", kg: 8, amount: 320, harvestDate: "2026-11-20", orderStatus: "Cancelled", paymentStatus: "Refund Pending" },
-  { id: "o5", image: "", title: "Fresh Cabbage Batch", farmName: "North Field Group", kg: 12, amount: 420, harvestDate: "2026-11-18", orderStatus: "Failed", paymentStatus: "Unpaid" },
-];
+// No orders exist in the database until the pre-order flow is built.
+const orders = [];
 
 function PaymentBadge({ status }) {
   const styles = {

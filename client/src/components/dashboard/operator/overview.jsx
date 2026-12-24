@@ -1,22 +1,36 @@
 "use client";
 
-// Operator overview UI only. Data and API calls will be connected later.
+// Show real batch numbers for the signed-in operator.
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, CircleDollarSign, PackageCheck, Scale, Sprout } from "lucide-react";
+import { toast } from "sonner";
+import { AlertCircle, Package, PackageCheck, Scale, Sprout } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
+import { getOperatorOverview } from "@/lib/actions/operator";
 import { Button } from "@/components/ui/button";
 import { PageHeading } from "../admin/shared";
 import BatchCard from "./batch-card";
 
-const isVerified = false;
-
-const overviewStats = [
-  { key: "totalBatches", label: "Total batches", value: 12, icon: PackageCheck },
-  { key: "openBatches", label: "Open batches", value: 4, icon: Sprout },
-  { key: "totalKgSold", label: "Total kg sold", value: 1280, icon: Scale, suffix: "kg" },
-  { key: "totalRevenue", label: "Total revenue", value: "BDT 57,600", icon: CircleDollarSign },
-];
-
 export default function OperatorOverviewPage() {
+  const { data: session } = authClient.useSession();
+  const [overview, setOverview] = useState({});
+  const isVerified = session?.user?.isVerified === true;
+
+  useEffect(() => {
+    let active = true;
+    getOperatorOverview()
+      .then((result) => { if (active) setOverview(result); })
+      .catch((error) => toast.error(error.message));
+    return () => { active = false; };
+  }, []);
+
+  const overviewStats = [
+    { key: "totalBatches", label: "Total batches", value: overview.totalBatches || 0, icon: PackageCheck },
+    { key: "openBatches", label: "Open batches", value: overview.activeBatches || 0, icon: Sprout },
+    { key: "totalKgSold", label: "Total kg sold", value: overview.soldKg || 0, icon: Scale, suffix: "kg" },
+    { key: "totalKg", label: "Total kg listed", value: overview.totalKg || 0, icon: Package, suffix: "kg" },
+  ];
+
   return (
     <div className="mx-auto max-w-[1440px]">
       <PageHeading
@@ -45,7 +59,7 @@ export default function OperatorOverviewPage() {
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold text-[#26332B]">Your performance</h2>
-          <p className="mt-1 text-sm text-[#68736A]">Numbers shown from aggregated batch and payment records.</p>
+          <p className="mt-1 text-sm text-[#68736A]">Numbers shown from your batch records.</p>
         </div>
         {isVerified ? (
           <Button type="button" render={<Link href="/dashboard/operator/add-batch" />} nativeButton={false} className="rounded-full bg-[#245B3A] text-white hover:bg-[#19482d]">

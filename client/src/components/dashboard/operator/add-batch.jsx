@@ -1,6 +1,10 @@
 "use client";
 
-// Show the operator's add-batch form UI. Submission and API calls come later.
+// Show the operator's add-batch form with real crops and session details.
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { authClient } from "@/lib/auth-client";
+import { getActiveCrops } from "@/lib/actions/operator";
 import {
   CalendarDays,
   CircleDollarSign,
@@ -26,8 +30,6 @@ import {
 } from "@/components/ui/select";
 import { PageHeading } from "../admin/shared";
 
-const activeCrops = ["Tomato", "Potato", "Rice", "Onion", "Cabbage"];
-
 function Field({ label, htmlFor, icon: Icon, suffix, children }) {
   return (
     <div className="space-y-2">
@@ -46,6 +48,19 @@ function Field({ label, htmlFor, icon: Icon, suffix, children }) {
 }
 
 export default function AddBatchPage() {
+  const { data: session } = authClient.useSession();
+  const [crops, setCrops] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    getActiveCrops()
+      .then((result) => { if (active) setCrops(result.crops || []); })
+      .catch((error) => toast.error(error.message));
+    return () => { active = false; };
+  }, []);
+
+  const user = session?.user;
+
   return (
     <div className="mx-auto max-w-[1200px]">
       <PageHeading
@@ -65,9 +80,9 @@ export default function AddBatchPage() {
               Read-only details are taken from the signed-in session.
             </p>
             <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-              <p><span className="text-[#879289]">Name: </span><span className="font-medium text-[#354239]">Green Valley Farm</span></p>
-              <p><span className="text-[#879289]">Email: </span><span className="font-medium text-[#354239]">operator@krishihaat.com</span></p>
-              <p><span className="text-[#879289]">Farm: </span><span className="font-medium text-[#354239]">Green Valley Group</span></p>
+              <p><span className="text-[#879289]">Name: </span><span className="font-medium text-[#354239]">{user?.name || "-"}</span></p>
+              <p><span className="text-[#879289]">Email: </span><span className="font-medium text-[#354239]">{user?.email || "-"}</span></p>
+              <p><span className="text-[#879289]">Farm: </span><span className="font-medium text-[#354239]">{user?.farmName || "-"}</span></p>
             </div>
           </div>
         </div>
@@ -90,7 +105,11 @@ export default function AddBatchPage() {
                 <SelectValue placeholder="Select an active crop" />
               </SelectTrigger>
               <SelectContent>
-                {activeCrops.map((crop) => <SelectItem key={crop} value={crop}>{crop}</SelectItem>)}
+                {crops.length === 0 ? (
+                  <p className="px-3 py-2 text-xs text-[#879289]">No active crops yet. Ask an admin to add crops.</p>
+                ) : crops.map((crop) => (
+                  <SelectItem key={crop._id} value={crop._id}>{crop.name}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
