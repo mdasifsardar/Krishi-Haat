@@ -1,10 +1,10 @@
 "use client";
 
-// Show the operator's real batches; edit/status actions are wired later.
+// Show the operator's real batches with edit, delete, and status controls.
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
-import { getMyBatches } from "@/lib/actions/operator";
+import { deleteBatch, getMyBatches, updateBatch } from "@/lib/actions/operator";
 import {
   Pencil,
   Plus,
@@ -14,9 +14,11 @@ import {
   CheckCircle2,
   Ban,
   Eye,
+  LoaderCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -45,13 +47,112 @@ function CropImage({ image, name }) {
   );
 }
 
+// Show a stored date as yyyy-mm-dd for date inputs without timezone shifting.
+const toDateInput = (value) => {
+  if (!value) return "";
+  return String(value).slice(0, 10);
+};
+
+function EditBatchDialog({ batch, onClose, onSave }) {
+  const [form, setForm] = useState({
+    title: batch.title || "",
+    district: batch.district || "",
+    harvestDate: toDateInput(batch.harvestDate),
+    totalKg: String(batch.totalKg ?? ""),
+    pricePerKg: String(batch.pricePerKg ?? ""),
+    minOrderKg: String(batch.minOrderKg ?? ""),
+    deliveryCharge: String(batch.deliveryCharge ?? 0),
+    description: batch.description || "",
+  });
+  const [isSaving, setIsSaving] = useState(false);
+
+  const updateField = (event) => {
+    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setIsSaving(true);
+    try {
+      await onSave(batch._id, form);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[560px]">
+        <DialogHeader>
+          <DialogTitle>Edit batch</DialogTitle>
+          <DialogDescription>Update the harvest details for {batch.cropName}.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="edit-title">Title</Label>
+              <Input id="edit-title" name="title" value={form.title} onChange={updateField} className="h-10 rounded-xl border-[#DCE4D8]" required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-district">District</Label>
+              <Input id="edit-district" name="district" value={form.district} onChange={updateField} className="h-10 rounded-xl border-[#DCE4D8]" required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-harvest-date">Harvest date</Label>
+              <Input id="edit-harvest-date" name="harvestDate" type="date" value={form.harvestDate} onChange={updateField} className="h-10 rounded-xl border-[#DCE4D8]" required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-total-kg">Total kg</Label>
+              <Input id="edit-total-kg" name="totalKg" type="number" min="1" step="1" value={form.totalKg} onChange={updateField} className="h-10 rounded-xl border-[#DCE4D8]" required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-price">Price per kg (BDT)</Label>
+              <Input id="edit-price" name="pricePerKg" type="number" min="1" step="1" value={form.pricePerKg} onChange={updateField} className="h-10 rounded-xl border-[#DCE4D8]" required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-min-order">Minimum order (kg)</Label>
+              <Input id="edit-min-order" name="minOrderKg" type="number" min="1" step="1" value={form.minOrderKg} onChange={updateField} className="h-10 rounded-xl border-[#DCE4D8]" required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-delivery-charge">Delivery charge (BDT)</Label>
+              <Input id="edit-delivery-charge" name="deliveryCharge" type="number" min="0" step="1" value={form.deliveryCharge} onChange={updateField} className="h-10 rounded-xl border-[#DCE4D8]" required />
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="edit-description">Description</Label>
+              <textarea
+                id="edit-description"
+                name="description"
+                rows={3}
+                value={form.description}
+                onChange={updateField}
+                className="w-full rounded-xl border border-[#DCE4D8] bg-white px-3 py-2 text-sm text-[#26332B] outline-none focus-visible:border-[#4D8B57] focus-visible:ring-2 focus-visible:ring-[#4D8B57]/20"
+                required
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <Button type="button" variant="outline" className="rounded-full" onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={isSaving} className="rounded-full bg-[#245B3A] text-white hover:bg-[#19482d]">
+              {isSaving ? <><LoaderCircle size={16} className="animate-spin" /> Saving...</> : "Save changes"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function MyBatchesPage() {
   const [batches, setBatches] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All statuses");
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [cancelOpen, setCancelOpen] = useState(false);
+  const [editingBatch, setEditingBatch] = useState(null);
+  const [deletingBatch, setDeletingBatch] = useState(null);
+  const [cancellingBatch, setCancellingBatch] = useState(null);
+  const [isWorking, setIsWorking] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -67,6 +168,51 @@ export default function MyBatchesPage() {
     const matchesSearch = `${batch.title || ""} ${batch.cropName || ""}`.toLowerCase().includes(search.toLowerCase());
     return matchesStatus && matchesSearch;
   });
+
+  const replaceBatch = (updated) => {
+    setBatches((current) => current.map((item) => (item._id === updated._id ? updated : item)));
+  };
+
+  const saveEdit = async (batchId, values) => {
+    const result = await updateBatch(batchId, values);
+    replaceBatch(result.batch);
+    setEditingBatch(null);
+    toast.success("Batch updated.");
+  };
+
+  const changeStatus = async (batch, action, message) => {
+    setIsWorking(true);
+    try {
+      const result = await updateBatch(batch._id, { action });
+      replaceBatch(result.batch);
+      toast.success(message);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsWorking(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deletingBatch) return;
+    setIsWorking(true);
+    try {
+      await deleteBatch(deletingBatch._id);
+      setBatches((current) => current.filter((item) => item._id !== deletingBatch._id));
+      toast.success("Batch deleted.");
+      setDeletingBatch(null);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsWorking(false);
+    }
+  };
+
+  const confirmCancel = async () => {
+    if (!cancellingBatch) return;
+    await changeStatus(cancellingBatch, "cancel", "Batch cancelled.");
+    setCancellingBatch(null);
+  };
 
   return (
     <div className="mx-auto max-w-[1440px]">
@@ -140,22 +286,22 @@ export default function MyBatchesPage() {
                   <td className="px-5 py-4"><StatusBadge status={batch.status} /></td>
                   <td className="px-5 py-4">
                     <div className="flex flex-wrap justify-end gap-1">
-                      <Button type="button" variant="ghost" size="icon" aria-label={`Edit ${batch.title}`} disabled={batch.status !== "open"}>
+                      <Button type="button" variant="ghost" size="icon" aria-label={`Edit ${batch.title}`} disabled={batch.status !== "open"} onClick={() => setEditingBatch(batch)}>
                         <Pencil size={16} />
                       </Button>
-                      <Button type="button" variant="ghost" size="icon" aria-label={`Delete ${batch.title}`} className="text-[#B84036] hover:text-[#B84036]" disabled={batch.status !== "open"} onClick={() => setDeleteOpen(true)}>
+                      <Button type="button" variant="ghost" size="icon" aria-label={`Delete ${batch.title}`} className="text-[#B84036] hover:text-[#B84036]" disabled={batch.status !== "open"} onClick={() => setDeletingBatch(batch)}>
                         <Trash2 size={16} />
                       </Button>
                       <Button type="button" variant="ghost" size="icon" aria-label={`View orders for ${batch.title}`} render={<Link href={`/dashboard/operator/my-batches/${batch._id}`} />} nativeButton={false}>
                         <Eye size={16} />
                       </Button>
-                      <Button type="button" variant="ghost" className="h-9 rounded-lg px-2 text-xs text-[#4D8B57]" disabled={batch.status !== "open"}>
+                      <Button type="button" variant="ghost" className="h-9 rounded-lg px-2 text-xs text-[#4D8B57]" disabled={batch.status !== "open" || isWorking} onClick={() => changeStatus(batch, "dispatch", "Batch dispatched.")}>
                         <Truck size={15} /> Dispatch
                       </Button>
-                      <Button type="button" variant="ghost" className="h-9 rounded-lg px-2 text-xs text-[#397246]" disabled={batch.status !== "dispatched"}>
+                      <Button type="button" variant="ghost" className="h-9 rounded-lg px-2 text-xs text-[#397246]" disabled={batch.status !== "dispatched" || isWorking} onClick={() => changeStatus(batch, "deliver", "Batch marked delivered.")}>
                         <CheckCircle2 size={15} /> Delivered
                       </Button>
-                      <Button type="button" variant="ghost" className="h-9 rounded-lg px-2 text-xs text-[#B84036]" disabled={batch.status !== "open"} onClick={() => setCancelOpen(true)}>
+                      <Button type="button" variant="ghost" className="h-9 rounded-lg px-2 text-xs text-[#B84036]" disabled={batch.status !== "open" || isWorking} onClick={() => setCancellingBatch(batch)}>
                         <Ban size={15} /> Cancel
                       </Button>
                     </div>
@@ -167,22 +313,30 @@ export default function MyBatchesPage() {
         </TableFrame>
       </section>
 
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+      {editingBatch ? (
+        <EditBatchDialog
+          batch={editingBatch}
+          onClose={() => setEditingBatch(null)}
+          onSave={saveEdit}
+        />
+      ) : null}
+
+      <Dialog open={Boolean(deletingBatch)} onOpenChange={(isOpen) => { if (!isOpen) setDeletingBatch(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete batch?</DialogTitle>
+            <DialogTitle>Are you sure?</DialogTitle>
             <DialogDescription>
-              This batch can only be deleted when it has no confirmed orders.
+              This will permanently delete &ldquo;{deletingBatch?.title}&rdquo;. This batch can only be deleted when it has no confirmed orders.
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end gap-3">
-            <Button type="button" variant="outline" className="rounded-full">Keep batch</Button>
-            <Button type="button" className="rounded-full bg-[#B84036] text-white">Delete batch</Button>
+            <Button type="button" variant="outline" className="rounded-full" onClick={() => setDeletingBatch(null)}>Keep batch</Button>
+            <Button type="button" disabled={isWorking} className="rounded-full bg-[#B84036] text-white hover:bg-[#9C342C]" onClick={confirmDelete}>Delete batch</Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
+      <Dialog open={Boolean(cancellingBatch)} onOpenChange={(isOpen) => { if (!isOpen) setCancellingBatch(null); }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Cancel batch?</DialogTitle>
@@ -191,8 +345,8 @@ export default function MyBatchesPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end gap-3">
-            <Button type="button" variant="outline" className="rounded-full">Keep batch</Button>
-            <Button type="button" className="rounded-full bg-[#B84036] text-white">Cancel batch</Button>
+            <Button type="button" variant="outline" className="rounded-full" onClick={() => setCancellingBatch(null)}>Keep batch</Button>
+            <Button type="button" disabled={isWorking} className="rounded-full bg-[#B84036] text-white hover:bg-[#9C342C]" onClick={confirmCancel}>Cancel batch</Button>
           </div>
         </DialogContent>
       </Dialog>

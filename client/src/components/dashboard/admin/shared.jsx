@@ -44,9 +44,9 @@ export function EmptyTableState({ columns, message }) {
 export function StatusBadge({ status }) {
   const normalizedStatus = String(status || "").toLowerCase();
   const styles =
-    ["paid", "success", "succeeded", "completed", "active", "open"].includes(normalizedStatus)
+    ["paid", "success", "succeeded", "completed", "active", "open", "delivered"].includes(normalizedStatus)
       ? "bg-[#EAF4E8] text-[#397246]"
-      : ["pending", "processing"].includes(normalizedStatus)
+      : ["pending", "processing", "dispatched"].includes(normalizedStatus)
         ? "bg-[#FFF5DE] text-[#956A25]"
         : "bg-[#FCEDEB] text-[#B84036]";
 
