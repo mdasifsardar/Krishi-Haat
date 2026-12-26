@@ -3,6 +3,8 @@ import { db } from "../../config/db.js";
 import { batchCollection } from "./batch.model.js";
 
 const notFound = (message) => Object.assign(new Error(message), { status: 404 });
+const badRequest = (message) => Object.assign(new Error(message), { status: 400 });
+const forbidden = (message) => Object.assign(new Error(message), { status: 403 });
 
 // Accept a valid ObjectId string; return null for invalid ids so callers can 404.
 const toId = (id) => (/^[a-f\d]{24}$/i.test(String(id)) ? new ObjectId(id) : null);
@@ -69,6 +71,68 @@ export const listOperatorBatches = async (authUser) => {
     })
     .sort({ createdAt: -1 })
     .toArray();
+};
+
+// Create an open harvest batch for a verified operator.
+export const createBatch = async (authUser, values = {}) => {
+  if (authUser.isVerified !== true) {
+    throw forbidden("Only verified operators can post batches.");
+  }
+
+  const cropId = toId(values.cropId);
+  if (!cropId) throw badRequest("Select a valid crop.");
+  const crop = await db.collection("crops").findOne({ _id: cropId });
+  if (!crop || crop.active === false) throw badRequest("Selected crop is not active.");
+
+  const title = String(values.title || "").trim();
+  const district = String(values.district || "").trim();
+  const description = String(values.description || "").trim();
+  const harvestDate = new Date(values.harvestDate);
+  const totalKg = Number(values.totalKg);
+  const pricePerKg = Number(values.pricePerKg);
+  const minOrderKg = Number(values.minOrderKg);
+  const deliveryCharge = Number(values.deliveryCharge ?? 0);
+
+  if (!title || !district || !description) {
+    throw badRequest("Title, district, and description are required.");
+  }
+  if (Number.isNaN(harvestDate.getTime())) throw badRequest("Harvest date is invalid.");
+  if (
+    !(totalKg > 0) ||
+    !(pricePerKg > 0) ||
+    !(minOrderKg > 0) ||
+    !(deliveryCharge >= 0)
+  ) {
+    throw badRequest("Enter valid quantities and prices.");
+  }
+  if (minOrderKg > totalKg) {
+    throw badRequest("Minimum order cannot exceed total kg.");
+  }
+
+  const batch = {
+    cropId: crop._id,
+    cropName: crop.name,
+    category: crop.category,
+    image: crop.image || "",
+    title,
+    description,
+    district,
+    harvestDate,
+    totalKg,
+    availableKg: totalKg,
+    pricePerKg,
+    minOrderKg,
+    deliveryCharge,
+    status: "open",
+    operatorId: authUser._id,
+    operatorEmail: authUser.email,
+    operatorName: authUser.name || "",
+    farmName: authUser.farmName || authUser.name || "",
+    createdAt: new Date(),
+  };
+
+  const result = await batchCollection.insertOne(batch);
+  return { ...batch, _id: result.insertedId };
 };
 
 // Load one batch by id for the details page.

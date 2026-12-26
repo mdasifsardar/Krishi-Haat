@@ -1,9 +1,23 @@
 import {
+  createBatch,
   getBatchById,
   listActiveCrops,
   listOperatorBatches,
   listPublicBatches,
 } from "./batch.service.js";
+
+// Save a new harvest batch posted by a verified operator.
+export const postBatch = async (req, res) => {
+  try {
+    const batch = await createBatch(req.authUser, req.body || {});
+    return res.status(201).json({ success: true, batch });
+  } catch (error) {
+    return res.status(error.status || 500).json({
+      success: false,
+      message: error.message || "Could not save this batch.",
+    });
+  }
+};
 
 // Return active crops for the operator's batch form.
 export const getActiveCrops = async (req, res) => {

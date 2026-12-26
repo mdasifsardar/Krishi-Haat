@@ -65,7 +65,7 @@ export const authenticate = async (req, res, next) => {
 
     const user = await userCollection.findOne(
       { _id: session.userId },
-      { projection: { role: 1, email: 1 } },
+      { projection: { role: 1, email: 1, name: 1, farmName: 1, isVerified: 1 } },
     );
     if (!user) {
       return res.status(401).json({
