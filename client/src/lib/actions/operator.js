@@ -20,3 +20,13 @@ export const getMyBatches = async () => {
     errorMessage: "Could not load your batches.",
   });
 };
+
+// Save a new harvest batch.
+export const createBatch = async (values) => {
+  return apiRequest("/batches", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(values),
+    errorMessage: "Could not save this batch.",
+  });
+};

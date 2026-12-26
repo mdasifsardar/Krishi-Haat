@@ -246,6 +246,7 @@ function CropModal({ crop, onClose, onSave }) {
 export default function AdminCropsPage() {
   const [crops, setCrops] = useState([]);
   const [editingCrop, setEditingCrop] = useState(undefined);
+  const [deletingCrop, setDeletingCrop] = useState(null);
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
@@ -292,14 +293,16 @@ export default function AdminCropsPage() {
     }
   };
 
-  // Prevent deletion if a live crop record indicates it belongs to a batch.
-  const deleteCrop = (crop) => {
-    deleteAdminCrop(crop._id)
+  // Delete only after the admin confirms in the dialog.
+  const deleteCrop = () => {
+    if (!deletingCrop) return;
+    deleteAdminCrop(deletingCrop._id)
       .then(() => {
-        setCrops((current) => current.filter((item) => item._id !== crop._id));
+        setCrops((current) => current.filter((item) => item._id !== deletingCrop._id));
         toast.success("Crop deleted.");
       })
-      .catch((error) => toast.error(error.message));
+      .catch((error) => toast.error(error.message))
+      .finally(() => setDeletingCrop(null));
   };
 
   return (
@@ -415,13 +418,18 @@ export default function AdminCropsPage() {
                         variant="outline"
                         onClick={() =>
                           setAdminCropStatus(crop._id, !crop.active)
-                            .then((result) =>
+                            .then((result) => {
                               setCrops((current) =>
                                 current.map((item) =>
                                   item._id === crop._id ? result.crop : item,
                                 ),
-                              ),
-                            )
+                              );
+                              toast.success(
+                                result.crop?.active
+                                  ? `Your crop ${result.crop.name} is active.`
+                                  : `Your crop ${result.crop?.name || crop.name} is inactive.`,
+                              );
+                            })
                             .catch((error) => toast.error(error.message))
                         }
                         className={`h-8 rounded-full px-3 text-xs font-semibold ${crop.active ? "border-[#CFE2C8] bg-[#EAF4E8] text-[#397246] hover:bg-[#DDEEDB]" : "border-[#D9DDD6] bg-[#F5F6F3] text-[#737D75] hover:bg-[#ECEEEA]"}`}
@@ -433,7 +441,7 @@ export default function AdminCropsPage() {
                         variant="ghost"
                         size="icon"
                         aria-label={`Delete ${crop.name}`}
-                        onClick={() => deleteCrop(crop)}
+                        onClick={() => setDeletingCrop(crop)}
                         className="text-[#B84036] hover:text-[#B84036]"
                       >
                         <Trash2 size={16} />
@@ -454,6 +462,25 @@ export default function AdminCropsPage() {
           onSave={saveCrop}
         />
       ) : null}
+
+      <Dialog open={Boolean(deletingCrop)} onOpenChange={(isOpen) => { if (!isOpen) setDeletingCrop(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Are you sure?</DialogTitle>
+            <DialogDescription>
+              This will permanently delete &ldquo;{deletingCrop?.name}&rdquo; from the crop catalog.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-3">
+            <Button type="button" variant="outline" className="rounded-full" onClick={() => setDeletingCrop(null)}>
+              Cancel
+            </Button>
+            <Button type="button" className="rounded-full bg-[#B84036] text-white hover:bg-[#9C342C]" onClick={deleteCrop}>
+              Delete crop
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

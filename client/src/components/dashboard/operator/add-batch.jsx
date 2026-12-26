@@ -2,15 +2,16 @@
 
 // Show the operator's add-batch form with real crops and session details.
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
-import { getActiveCrops } from "@/lib/actions/operator";
+import { createBatch, getActiveCrops } from "@/lib/actions/operator";
 import {
   CalendarDays,
   CircleDollarSign,
-  Image as ImageIcon,
   Info,
   Leaf,
+  LoaderCircle,
   MapPin,
   Package,
   Scale,
@@ -48,8 +49,21 @@ function Field({ label, htmlFor, icon: Icon, suffix, children }) {
 }
 
 export default function AddBatchPage() {
+  const router = useRouter();
   const { data: session } = authClient.useSession();
   const [crops, setCrops] = useState([]);
+  const [isSaving, setIsSaving] = useState(false);
+  const [form, setForm] = useState({
+    cropId: "",
+    title: "",
+    district: "",
+    harvestDate: "",
+    totalKg: "",
+    pricePerKg: "",
+    minOrderKg: "",
+    deliveryCharge: "0",
+    description: "",
+  });
 
   useEffect(() => {
     let active = true;
@@ -60,6 +74,29 @@ export default function AddBatchPage() {
   }, []);
 
   const user = session?.user;
+
+  const updateField = (event) => {
+    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (!form.cropId) {
+      toast.error("Please select a crop.");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await createBatch(form);
+      toast.success("Batch published.");
+      router.push("/dashboard/operator/my-batches");
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-[1200px]">
@@ -88,7 +125,7 @@ export default function AddBatchPage() {
         </div>
       </section>
 
-      <form className="rounded-2xl border border-[#E2E8DF] bg-white p-5 sm:p-7">
+      <form onSubmit={handleSubmit} className="rounded-2xl border border-[#E2E8DF] bg-white p-5 sm:p-7">
         <div className="mb-6 flex items-center gap-2 border-b border-[#EEF1EC] pb-5">
           <span className="grid size-10 place-items-center rounded-xl bg-[#EDF3E8] text-[#245B3A]"><Sprout size={19} /></span>
           <div>
@@ -100,7 +137,11 @@ export default function AddBatchPage() {
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="crop" className="text-[#354239]">Crop</Label>
-            <Select>
+            <Select
+              value={form.cropId}
+              onValueChange={(cropId) => setForm((current) => ({ ...current, cropId }))}
+              items={crops.map((crop) => ({ value: crop._id, label: crop.name }))}
+            >
               <SelectTrigger id="crop" className="h-11 w-full rounded-xl border-[#DCE4D8] bg-white px-3 text-sm">
                 <SelectValue placeholder="Select an active crop" />
               </SelectTrigger>
@@ -115,35 +156,31 @@ export default function AddBatchPage() {
           </div>
 
           <Field label="Title" htmlFor="title" icon={Package}>
-            <Input id="title" placeholder="Fresh tomato harvest" className="h-11 rounded-xl border-[#DCE4D8] pl-9" required />
-          </Field>
-
-          <Field label="Image" htmlFor="image" icon={ImageIcon}>
-            <Input id="image" type="url" placeholder="https://..." className="h-11 rounded-xl border-[#DCE4D8] pl-9" required />
+            <Input id="title" name="title" value={form.title} onChange={updateField} placeholder="Fresh tomato harvest" className="h-11 rounded-xl border-[#DCE4D8] pl-9" required />
           </Field>
 
           <Field label="District" htmlFor="district" icon={MapPin}>
-            <Input id="district" placeholder="Dhaka" className="h-11 rounded-xl border-[#DCE4D8] pl-9" required />
+            <Input id="district" name="district" value={form.district} onChange={updateField} placeholder="Dhaka" className="h-11 rounded-xl border-[#DCE4D8] pl-9" required />
           </Field>
 
           <Field label="Harvest date" htmlFor="harvest-date" icon={CalendarDays}>
-            <Input id="harvest-date" type="date" className="h-11 rounded-xl border-[#DCE4D8] pl-9" required />
+            <Input id="harvest-date" name="harvestDate" type="date" value={form.harvestDate} onChange={updateField} className="h-11 rounded-xl border-[#DCE4D8] pl-9" required />
           </Field>
 
           <Field label="Total kg" htmlFor="total-kg" icon={Scale} suffix="kg">
-            <Input id="total-kg" type="number" min="1" step="1" placeholder="500" className="h-11 rounded-xl border-[#DCE4D8] pl-9 pr-12" required />
+            <Input id="total-kg" name="totalKg" type="number" min="1" step="1" value={form.totalKg} onChange={updateField} placeholder="500" className="h-11 rounded-xl border-[#DCE4D8] pl-9 pr-12" required />
           </Field>
 
           <Field label="Price per kg" htmlFor="price" icon={CircleDollarSign} suffix="BDT">
-            <Input id="price" type="number" min="1" step="1" placeholder="45" className="h-11 rounded-xl border-[#DCE4D8] pl-9 pr-14" required />
+            <Input id="price" name="pricePerKg" type="number" min="1" step="1" value={form.pricePerKg} onChange={updateField} placeholder="45" className="h-11 rounded-xl border-[#DCE4D8] pl-9 pr-14" required />
           </Field>
 
           <Field label="Minimum order" htmlFor="minimum-order" icon={Leaf} suffix="kg">
-            <Input id="minimum-order" type="number" min="1" step="1" placeholder="5" className="h-11 rounded-xl border-[#DCE4D8] pl-9 pr-12" required />
+            <Input id="minimum-order" name="minOrderKg" type="number" min="1" step="1" value={form.minOrderKg} onChange={updateField} placeholder="5" className="h-11 rounded-xl border-[#DCE4D8] pl-9 pr-12" required />
           </Field>
 
           <Field label="Delivery charge" htmlFor="delivery-charge" icon={CircleDollarSign} suffix="BDT">
-            <Input id="delivery-charge" type="number" min="0" step="1" placeholder="60" className="h-11 rounded-xl border-[#DCE4D8] pl-9 pr-14" required />
+            <Input id="delivery-charge" name="deliveryCharge" type="number" min="0" step="1" value={form.deliveryCharge} onChange={updateField} placeholder="60" className="h-11 rounded-xl border-[#DCE4D8] pl-9 pr-14" required />
           </Field>
         </div>
 
@@ -151,7 +188,10 @@ export default function AddBatchPage() {
           <Label htmlFor="description" className="text-[#354239]">Description</Label>
           <textarea
             id="description"
+            name="description"
             rows={4}
+            value={form.description}
+            onChange={updateField}
             placeholder="Describe the harvest quality, packing, and delivery details..."
             className="w-full rounded-xl border border-[#DCE4D8] bg-white px-3 py-3 text-sm text-[#26332B] outline-none placeholder:text-[#9AA49B] focus-visible:border-[#4D8B57] focus-visible:ring-2 focus-visible:ring-[#4D8B57]/20"
             required
@@ -160,15 +200,15 @@ export default function AddBatchPage() {
 
         <div className="mt-5 flex items-start gap-2 rounded-xl bg-[#F7F9F5] px-4 py-3 text-sm text-[#68736A]">
           <Info size={16} className="mt-0.5 shrink-0 text-[#4D8B57]" />
-          The batch will be saved with status <strong className="font-semibold text-[#354239]">open</strong> and available kg equal to total kg.
+          The batch uses the selected crop&rsquo;s image and is saved with status <strong className="font-semibold text-[#354239]">open</strong> and available kg equal to total kg.
         </div>
 
         <div className="mt-7 flex flex-col-reverse gap-3 border-t border-[#EEF1EC] pt-6 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" className="rounded-full" render={<Link href="/dashboard/operator/my-batches" />} nativeButton={false}>
             Cancel
           </Button>
-          <Button type="button" className="rounded-full bg-[#245B3A] text-white hover:bg-[#19482d]">
-            Save batch
+          <Button type="submit" disabled={isSaving} className="rounded-full bg-[#245B3A] text-white hover:bg-[#19482d]">
+            {isSaving ? <><LoaderCircle size={16} className="animate-spin" /> Saving...</> : "Save batch"}
           </Button>
         </div>
       </form>
