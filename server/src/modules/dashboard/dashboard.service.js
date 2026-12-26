@@ -122,34 +122,59 @@ export const getAdminOverview = async () => {
 };
 
 // Load the batch totals that belong to one signed-in operator.
-export const getOperatorOverview = async (operatorId) => {
+export const getOperatorOverview = async (authUser) => {
   // Older batch records may store the owner ID as text instead of ObjectId.
-  const operatorIds = [operatorId];
-  if (operatorId?.toHexString) {
-    operatorIds.push(operatorId.toHexString());
+  const operatorIds = [authUser._id];
+  if (authUser._id?.toHexString) {
+    operatorIds.push(authUser._id.toHexString());
   }
 
+  const ownerFilter = {
+    $or: [
+      { operatorId: { $in: operatorIds } },
+      { operatorEmail: authUser.email },
+    ],
+  };
+
   const pipeline = [
-    { $match: { operatorId: { $in: operatorIds } } },
+    { $match: ownerFilter },
+    {
+      $project: {
+        status: 1,
+        totalKg: { $ifNull: ["$totalKg", { $ifNull: ["$total", 0] }] },
+        soldKg: {
+          $ifNull: [
+            "$soldKg",
+            {
+              $ifNull: [
+                "$sold",
+                {
+                  $max: [
+                    0,
+                    {
+                      $subtract: [
+                        { $ifNull: ["$totalKg", 0] },
+                        { $ifNull: ["$availableKg", 0] },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    },
     {
       $group: {
         _id: null,
         totalBatches: { $sum: 1 },
-        activeBatches: {
-          $sum: {
-            $cond: [
-              { $in: ["$status", ["active", "Active", "open", "Open"]] },
-              1,
-              0,
-            ],
-          },
-        },
-        totalKg: {
-          $sum: { $ifNull: ["$totalKg", { $ifNull: ["$total", 0] }] },
-        },
-        soldKg: {
-          $sum: { $ifNull: ["$soldKg", { $ifNull: ["$sold", 0] }] },
-        },
+        openBatches: { $sum: { $cond: [{ $eq: ["$status", "open"] }, 1, 0] } },
+        dispatchedBatches: { $sum: { $cond: [{ $eq: ["$status", "dispatched"] }, 1, 0] } },
+        deliveredBatches: { $sum: { $cond: [{ $eq: ["$status", "delivered"] }, 1, 0] } },
+        cancelledBatches: { $sum: { $cond: [{ $eq: ["$status", "cancelled"] }, 1, 0] } },
+        totalKg: { $sum: "$totalKg" },
+        soldKg: { $sum: "$soldKg" },
       },
     },
   ];
@@ -161,7 +186,10 @@ export const getOperatorOverview = async (operatorId) => {
 
   return {
     totalBatches: totals.totalBatches || 0,
-    activeBatches: totals.activeBatches || 0,
+    openBatches: totals.openBatches || 0,
+    dispatchedBatches: totals.dispatchedBatches || 0,
+    deliveredBatches: totals.deliveredBatches || 0,
+    cancelledBatches: totals.cancelledBatches || 0,
     totalKg: totals.totalKg || 0,
     soldKg: totals.soldKg || 0,
   };

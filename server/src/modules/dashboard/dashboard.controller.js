@@ -20,7 +20,7 @@ export const getAdminOverview = async (_req, res) => {
 // Return aggregation results scoped to the authenticated operator.
 export const getOperatorOverview = async (req, res) => {
   try {
-    const overview = await fetchOperatorOverview(req.authUser._id);
+    const overview = await fetchOperatorOverview(req.authUser);
     return res.status(200).json({ success: true, overview });
   } catch (error) {
     return res.status(500).json({
