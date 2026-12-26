@@ -73,17 +73,8 @@ export const listOperatorBatches = async (authUser) => {
     .toArray();
 };
 
-// Create an open harvest batch for a verified operator.
-export const createBatch = async (authUser, values = {}) => {
-  if (authUser.isVerified !== true) {
-    throw forbidden("Only verified operators can post batches.");
-  }
-
-  const cropId = toId(values.cropId);
-  if (!cropId) throw badRequest("Select a valid crop.");
-  const crop = await db.collection("crops").findOne({ _id: cropId });
-  if (!crop || crop.active === false) throw badRequest("Selected crop is not active.");
-
+// Validate editable batch fields shared by create and edit.
+const validateBatchValues = (values = {}) => {
   const title = String(values.title || "").trim();
   const district = String(values.district || "").trim();
   const description = String(values.description || "").trim();
@@ -109,20 +100,51 @@ export const createBatch = async (authUser, values = {}) => {
     throw badRequest("Minimum order cannot exceed total kg.");
   }
 
+  return { title, district, description, harvestDate, totalKg, pricePerKg, minOrderKg, deliveryCharge };
+};
+
+// Find a batch and make sure it belongs to the signed-in operator.
+const getOwnedBatch = async (authUser, batchId) => {
+  const objectId = toId(batchId);
+  if (!objectId) throw notFound("Batch was not found.");
+
+  const batch = await batchCollection.findOne({ _id: objectId });
+  if (!batch) throw notFound("Batch was not found.");
+
+  const owned =
+    (authUser._id && String(batch.operatorId) === String(authUser._id)) ||
+    (authUser.email && batch.operatorEmail === authUser.email);
+  if (!owned) throw forbidden("You can only manage your own batches.");
+
+  return batch;
+};
+
+// Keep edit/delete/cancel safe once buyer orders start referencing batches.
+const hasOrders = async (batch) => {
+  const ids = [batch._id, String(batch._id)];
+  return (await db.collection("orders").countDocuments({ batchId: { $in: ids } })) > 0;
+};
+
+// Create an open harvest batch for a verified operator.
+export const createBatch = async (authUser, values = {}) => {
+  if (authUser.isVerified !== true) {
+    throw forbidden("Only verified operators can post batches.");
+  }
+
+  const cropId = toId(values.cropId);
+  if (!cropId) throw badRequest("Select a valid crop.");
+  const crop = await db.collection("crops").findOne({ _id: cropId });
+  if (!crop || crop.active === false) throw badRequest("Selected crop is not active.");
+
+  const fields = validateBatchValues(values);
+
   const batch = {
     cropId: crop._id,
     cropName: crop.name,
     category: crop.category,
     image: crop.image || "",
-    title,
-    description,
-    district,
-    harvestDate,
-    totalKg,
-    availableKg: totalKg,
-    pricePerKg,
-    minOrderKg,
-    deliveryCharge,
+    ...fields,
+    availableKg: fields.totalKg,
     status: "open",
     operatorId: authUser._id,
     operatorEmail: authUser.email,
@@ -133,6 +155,67 @@ export const createBatch = async (authUser, values = {}) => {
 
   const result = await batchCollection.insertOne(batch);
   return { ...batch, _id: result.insertedId };
+};
+
+// Edit an open batch or move it through dispatch / delivered / cancel.
+export const updateBatch = async (authUser, batchId, values = {}) => {
+  const batch = await getOwnedBatch(authUser, batchId);
+  const transitions = {
+    dispatch: { from: "open", to: "dispatched" },
+    deliver: { from: "dispatched", to: "delivered" },
+    cancel: { from: "open", to: "cancelled" },
+  };
+
+  if (values.action) {
+    const transition = transitions[values.action];
+    if (!transition) throw badRequest("Unsupported batch action.");
+    if (batch.status !== transition.from) {
+      throw badRequest(`Only ${transition.from} batches can be ${values.action}ed.`);
+    }
+    if (values.action === "cancel" && (await hasOrders(batch))) {
+      throw badRequest("Cannot cancel a batch with existing orders.");
+    }
+    const updated = await batchCollection.findOneAndUpdate(
+      { _id: batch._id },
+      { $set: { status: transition.to, updatedAt: new Date() } },
+      { returnDocument: "after" },
+    );
+    return updated;
+  }
+
+  if (batch.status !== "open") {
+    throw badRequest("Only open batches can be edited.");
+  }
+  if (await hasOrders(batch)) {
+    throw badRequest("Cannot edit a batch with existing orders.");
+  }
+
+  const fields = validateBatchValues(values);
+  const soldKg = (batch.totalKg || 0) - (batch.availableKg || 0);
+  if (fields.totalKg < soldKg) {
+    throw badRequest("Total kg cannot be less than the amount already sold.");
+  }
+
+  const updated = await batchCollection.findOneAndUpdate(
+    { _id: batch._id },
+    { $set: { ...fields, availableKg: fields.totalKg - soldKg, updatedAt: new Date() } },
+    { returnDocument: "after" },
+  );
+  return updated;
+};
+
+// Delete an open batch owned by the signed-in operator.
+export const deleteBatch = async (authUser, batchId) => {
+  const batch = await getOwnedBatch(authUser, batchId);
+  if (batch.status !== "open") {
+    throw badRequest("Only open batches can be deleted.");
+  }
+  if (await hasOrders(batch)) {
+    throw badRequest("Cannot delete a batch with existing orders.");
+  }
+
+  await batchCollection.deleteOne({ _id: batch._id });
+  return { _id: batch._id };
 };
 
 // Load one batch by id for the details page.

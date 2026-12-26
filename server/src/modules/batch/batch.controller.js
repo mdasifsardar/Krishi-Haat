@@ -1,10 +1,38 @@
 import {
   createBatch,
+  deleteBatch,
   getBatchById,
   listActiveCrops,
   listOperatorBatches,
   listPublicBatches,
+  updateBatch,
 } from "./batch.service.js";
+
+// Edit fields or update the status of one of the operator's batches.
+export const patchBatch = async (req, res) => {
+  try {
+    const batch = await updateBatch(req.authUser, req.params.batchId, req.body || {});
+    return res.status(200).json({ success: true, batch });
+  } catch (error) {
+    return res.status(error.status || 500).json({
+      success: false,
+      message: error.message || "Could not update this batch.",
+    });
+  }
+};
+
+// Delete an open batch owned by the signed-in operator.
+export const removeBatch = async (req, res) => {
+  try {
+    const result = await deleteBatch(req.authUser, req.params.batchId);
+    return res.status(200).json({ success: true, ...result });
+  } catch (error) {
+    return res.status(error.status || 500).json({
+      success: false,
+      message: error.message || "Could not delete this batch.",
+    });
+  }
+};
 
 // Save a new harvest batch posted by a verified operator.
 export const postBatch = async (req, res) => {

@@ -1,6 +1,14 @@
 import { Router } from "express";
 import { authenticate, verifyOperator } from "../../middleware/auth.middleware.js";
-import { getActiveCrops, getBatch, getBatches, getMyBatches, postBatch } from "./batch.controller.js";
+import {
+  getActiveCrops,
+  getBatch,
+  getBatches,
+  getMyBatches,
+  patchBatch,
+  postBatch,
+  removeBatch,
+} from "./batch.controller.js";
 
 export const batchRouter = Router();
 
@@ -11,5 +19,7 @@ batchRouter.get("/", getBatches);
 batchRouter.get("/crops", authenticate, getActiveCrops);
 batchRouter.get("/mine", authenticate, verifyOperator, getMyBatches);
 batchRouter.post("/", authenticate, verifyOperator, postBatch);
+batchRouter.patch("/:batchId", authenticate, verifyOperator, patchBatch);
+batchRouter.delete("/:batchId", authenticate, verifyOperator, removeBatch);
 
 batchRouter.get("/:batchId", getBatch);
