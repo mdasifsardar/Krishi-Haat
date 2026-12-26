@@ -186,7 +186,7 @@ function ProfileEditor({ user, refetch }) {
                 <button
                   type="button"
                   onClick={() => setForm((current) => ({ ...current, image: "" }))}
-                  className="text-sm text-[#B84036] hover:underline"
+                  className="cursor-pointer text-sm text-[#B84036] hover:underline"
                 >
                   Remove photo
                 </button>
