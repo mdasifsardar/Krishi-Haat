@@ -1,29 +1,46 @@
 "use client";
 
-// Show the signed-in buyer's real overview numbers.
+// Show live overview numbers for the signed-in buyer.
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { CircleDollarSign, Package, Scale, ShoppingBag } from "lucide-react";
 import { getUserOverview } from "@/lib/actions/user";
 import { PageHeading } from "../admin/shared";
 import BatchCard from "../operator/batch-card";
 
+const formatCount = (value) => Number(value || 0).toLocaleString("en-BD");
+
 export default function UserOverviewPage() {
-  const [overview, setOverview] = useState({});
+  const [overview, setOverview] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
     getUserOverview()
-      .then((result) => { if (active) setOverview(result); })
-      .catch((error) => toast.error(error.message));
-    return () => { active = false; };
+      .then((result) => {
+        if (active) setOverview(result.overview || {});
+      })
+      .catch((fetchError) => {
+        if (active) {
+          setError(fetchError.message || "Could not load your overview.");
+          toast.error(fetchError.message || "Could not load your overview.");
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const stats = [
-    { key: "totalOrders", label: "Total orders", value: overview.totalOrders || 0, icon: Package, note: "All your orders" },
-    { key: "activeOrders", label: "Active orders", value: overview.activeOrders || 0, icon: ShoppingBag, note: "Confirmed and dispatched" },
-    { key: "totalKgPurchased", label: "Total kg purchased", value: overview.totalKg || 0, icon: Scale, suffix: "kg", note: "From completed orders" },
-    { key: "totalSpent", label: "Total spent", value: `BDT ${(overview.totalSpent || 0).toLocaleString("en-BD")}`, icon: CircleDollarSign, note: "Paid marketplace total" },
+    { key: "totalOrders", label: "Total orders", value: overview?.totalOrders, icon: Package, note: "All your orders" },
+    { key: "activeOrders", label: "Active orders", value: overview?.activeOrders, icon: ShoppingBag, note: "Confirmed and dispatched" },
+    { key: "totalKg", label: "Total kg purchased", value: overview?.totalKg, icon: Scale, suffix: "kg", note: "From completed orders" },
+    { key: "totalSpent", label: "Total spent", value: overview?.totalSpent, icon: CircleDollarSign, prefix: "BDT ", note: "Paid marketplace total" },
   ];
 
   return (
@@ -34,23 +51,36 @@ export default function UserOverviewPage() {
         description="Track your orders, purchases, and spending in one place."
       />
 
+      {error ? (
+        <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      ) : null}
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map(({ key, label, value, icon, suffix, note }) => (
-          <BatchCard key={key} label={label} value={value} icon={icon} suffix={suffix} note={note} />
+        {stats.map(({ key, label, value, icon, prefix = "", suffix = "", note }) => (
+          <BatchCard
+            key={key}
+            label={label}
+            value={isLoading || value === undefined ? "..." : `${prefix}${formatCount(value)}`}
+            icon={icon}
+            suffix={suffix}
+            note={note}
+          />
         ))}
       </div>
 
       <section className="mt-6 rounded-2xl border border-[#E2E8DF] bg-white p-5 sm:p-6">
         <h3 className="font-semibold text-[#26332B]">Quick guide</h3>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-[#E7ECE4] bg-[#FAFBF9] p-4">
+          <Link href="/dashboard/user/orders" className="rounded-xl border border-[#E7ECE4] bg-[#FAFBF9] p-4 transition hover:border-[#4D8B57]">
             <p className="text-sm font-semibold text-[#354239]">My Orders</p>
             <p className="mt-1 text-xs text-[#879289]">See order status, payment status, and harvest details.</p>
-          </div>
-          <div className="rounded-xl border border-[#E7ECE4] bg-[#FAFBF9] p-4">
+          </Link>
+          <Link href="/dashboard/user/payments" className="rounded-xl border border-[#E7ECE4] bg-[#FAFBF9] p-4 transition hover:border-[#4D8B57]">
             <p className="text-sm font-semibold text-[#354239]">Payment History</p>
             <p className="mt-1 text-xs text-[#879289]">Review transaction IDs, methods, and payment results.</p>
-          </div>
+          </Link>
         </div>
       </section>
     </div>

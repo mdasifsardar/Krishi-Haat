@@ -1,6 +1,6 @@
 "use client";
 
-// User payment history UI only. Data will be connected later.
+// User payment history UI. Real rows appear once the payment flow is connected.
 import { useState } from "react";
 import {
   Select,
@@ -11,21 +11,8 @@ import {
 } from "@/components/ui/select";
 import { EmptyTableState, PageHeading, TableFrame } from "../admin/shared";
 
-const payments = [
-  { id: "p1", batch: "Fresh Tomato Harvest", crop: "Tomato", amount: 450, transactionId: "TXN-10021", method: "bKash", status: "VALID", date: "2026-12-14" },
-  { id: "p2", batch: "Winter Potato Batch", crop: "Potato", amount: 860, transactionId: "TXN-10018", method: "Nagad", status: "VALID", date: "2026-12-10" },
-  { id: "p3", batch: "Monsoon Onion Batch", crop: "Onion", amount: 320, transactionId: "TXN-10011", method: "Card", status: "CANCELLED", date: "2026-11-20" },
-  { id: "p4", batch: "Fresh Cabbage Batch", crop: "Cabbage", amount: 420, transactionId: "TXN-10009", method: "bKash", status: "FAILED", date: "2026-11-18" },
-];
-
-function PaymentStatus({ status }) {
-  const styles = {
-    VALID: "bg-[#EAF4E8] text-[#397246]",
-    FAILED: "bg-[#FCEDEB] text-[#B84036]",
-    CANCELLED: "bg-[#F3F4F6] text-[#6B7280]",
-  };
-  return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${styles[status] || "bg-[#F1F2F0] text-[#737D75]"}`}>{status}</span>;
-}
+// No payments exist in the database until the pre-order/payment flow is built.
+const payments = [];
 
 export default function UserPaymentsPage() {
   const [status, setStatus] = useState("All");
@@ -68,7 +55,7 @@ export default function UserPaymentsPage() {
           </thead>
           <tbody>
             {filtered.length === 0 ? (
-              <EmptyTableState columns={6} message="No payments match this status." />
+              <EmptyTableState columns={6} message="No payments recorded yet." />
             ) : filtered.map((payment) => (
               <tr key={payment.id} className="border-b border-[#EEF1EC] last:border-0">
                 <td className="px-5 py-4">
@@ -78,7 +65,7 @@ export default function UserPaymentsPage() {
                 <td className="px-5 py-4 font-semibold text-[#354239]">BDT {payment.amount}</td>
                 <td className="px-5 py-4 text-[#59675D]">{payment.transactionId}</td>
                 <td className="px-5 py-4 text-[#59675D]">{payment.method}</td>
-                <td className="px-5 py-4"><PaymentStatus status={payment.status} /></td>
+                <td className="px-5 py-4">{payment.status}</td>
                 <td className="px-5 py-4 text-[#59675D]">{new Date(payment.date).toLocaleDateString()}</td>
               </tr>
             ))}
