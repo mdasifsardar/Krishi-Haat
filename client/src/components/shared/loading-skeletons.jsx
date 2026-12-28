@@ -179,43 +179,6 @@ export function BatchDetailSkeleton() {
   );
 }
 
-export function HomeSkeleton() {
-  return (
-    <div className="flex-1" aria-busy="true" aria-label="Loading KrishiHaat home">
-      <section className="border-b border-[#E2E8DF] bg-[#F7F9F5]">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-20">
-          <div>
-            <Skeleton className="h-7 w-56 rounded-full" />
-            <Skeleton className="mt-5 h-11 w-4/5" />
-            <Skeleton className="mt-3 h-11 w-3/5" />
-            <Skeleton className="mt-5 h-4 w-full max-w-xl" />
-            <Skeleton className="mt-2 h-4 w-5/6 max-w-xl" />
-            <div className="mt-7 flex gap-3">
-              <Skeleton className="h-11 w-52 rounded-full" />
-              <Skeleton className="h-11 w-44 rounded-full" />
-            </div>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {Array.from({ length: 3 }, (_, index) => (
-              <div key={index} className="rounded-2xl border border-[#E2E8DF] bg-white p-5">
-                <Skeleton className="size-10 rounded-xl" />
-                <Skeleton className="mt-4 h-4 w-32" />
-                <Skeleton className="mt-2 h-3 w-full" />
-                <Skeleton className="mt-2 h-3 w-4/5" />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="mt-3 h-8 w-72" />
-        <HarvestGridSkeleton count={3} />
-      </section>
-    </div>
-  );
-}
-
 export function BatchesListingSkeleton() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8" aria-busy="true" aria-label="Loading harvest batches">
