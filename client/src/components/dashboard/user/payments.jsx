@@ -19,7 +19,7 @@ export default function UserPaymentsPage() {
   const filtered = payments.filter((payment) => status === "All" || payment.status === status);
 
   return (
-    <div className="mx-auto max-w-[1440px]">
+    <div className="mx-auto max-w-7xl">
       <PageHeading
         eyebrow="Buyer payments"
         title="Payment history"

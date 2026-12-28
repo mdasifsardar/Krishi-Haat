@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getAdminOverview } from "@/lib/actions/admin";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatTaka, PageHeading } from "./shared";
 
 // Keep metric labels and icons in one list for the responsive card layout.
@@ -64,7 +65,7 @@ export default function AdminOverviewPage() {
   const maxRevenue = Math.max(...categories.map((item) => Number(item.revenue) || 0), 0);
 
   return (
-    <div className="mx-auto max-w-[1440px]">
+    <div className="mx-auto max-w-7xl">
       <PageHeading
         eyebrow="Platform analytics"
         title="Admin overview"
@@ -105,9 +106,13 @@ export default function AdminOverviewPage() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-medium text-[#68736A]">{label}</p>
-                  <p className="mt-3 text-2xl font-bold tracking-tight text-[#26332B] sm:text-[1.8rem]">
-                    {displayValue}
-                  </p>
+                  {isLoading || value === undefined ? (
+                    <Skeleton className="mt-3 h-8 w-28" />
+                  ) : (
+                    <p className="mt-3 text-2xl font-bold tracking-tight text-[#26332B] sm:text-[1.8rem]">
+                      {displayValue}
+                    </p>
+                  )}
                 </div>
                 <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#EDF3E8] text-[#245B3A]">
                   <Icon size={20} />
@@ -141,9 +146,15 @@ export default function AdminOverviewPage() {
           </div>
 
           {isLoading ? (
-            <p className="rounded-xl bg-[#F5F7F2] px-4 py-8 text-center text-sm text-[#849087]">
-              Loading revenue data...
-            </p>
+            <div className="space-y-5" aria-busy="true" aria-label="Loading revenue data">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div key={index} className="grid grid-cols-[92px_1fr_auto] items-center gap-3 sm:grid-cols-[120px_1fr_auto]">
+                  <Skeleton className="h-3.5 w-20" />
+                  <Skeleton className="h-3 w-full rounded-full" />
+                  <Skeleton className="h-3.5 w-16" />
+                </div>
+              ))}
+            </div>
           ) : categories.length ? (
             <div className="space-y-5">
               {categories.map((item) => (
@@ -190,9 +201,13 @@ export default function AdminOverviewPage() {
             </span>
           </div>
           <div className="mt-6 rounded-xl bg-[#F5F7F2] p-4">
-            <p className="text-sm font-medium text-[#354239]">
-              {isLoading ? "Loading platform metrics..." : `${overview?.waitingOperators || 0} operators need review`}
-            </p>
+            {isLoading ? (
+              <Skeleton className="h-5 w-44" />
+            ) : (
+              <p className="text-sm font-medium text-[#354239]">
+                {`${overview?.waitingOperators || 0} operators need review`}
+              </p>
+            )}
             <p className="mt-1 text-xs leading-5 text-[#68736A]">
               Operator verification counts are calculated from user records.
             </p>

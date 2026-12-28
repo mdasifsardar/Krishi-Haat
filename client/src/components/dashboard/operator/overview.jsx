@@ -15,6 +15,7 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { getOperatorOverview } from "@/lib/actions/operator";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeading } from "../admin/shared";
 import BatchCard from "./batch-card";
 
@@ -62,7 +63,7 @@ export default function OperatorOverviewPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1440px]">
+    <div className="mx-auto max-w-7xl">
       <PageHeading
         eyebrow="Farm group overview"
         title="Operator dashboard"
@@ -110,7 +111,8 @@ export default function OperatorOverviewPage() {
             key={key}
             index={index}
             label={label}
-            value={isLoading || value === undefined ? "..." : formatCount(value)}
+            value={formatCount(value)}
+            isLoading={isLoading || value === undefined}
             icon={icon}
             suffix={suffix}
           />
@@ -131,9 +133,13 @@ export default function OperatorOverviewPage() {
           {statusBreakdown.map(({ label, value }) => (
             <div key={label} className="rounded-xl border border-[#E7ECE4] bg-[#FAFBF9] p-4">
               <p className="text-xs font-medium text-[#879289]">{label}</p>
-              <p className="mt-2 text-xl font-bold text-[#26332B]">
-                {isLoading || value === undefined ? "..." : formatCount(value)}
-              </p>
+              {isLoading || value === undefined ? (
+                <Skeleton className="mt-2 h-7 w-14" />
+              ) : (
+                <p className="mt-2 text-xl font-bold text-[#26332B]">
+                  {formatCount(value)}
+                </p>
+              )}
             </div>
           ))}
         </div>

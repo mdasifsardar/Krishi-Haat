@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import { LoaderCircle, Search, Sprout } from "lucide-react";
+import { Search, Sprout } from "lucide-react";
 import { getPublicBatches } from "@/lib/actions/batch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import HarvestCard from "./harvest-card";
+import { HarvestGridSkeleton } from "@/components/shared/loading-skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const categories = ["All", "Vegetable", "Fruit", "Grain", "Dairy", "Other"];
 
@@ -86,7 +88,7 @@ export default function BatchListing() {
       : "grid";
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
@@ -102,9 +104,13 @@ export default function BatchListing() {
             Pre-order fresh produce directly from verified farm groups.
           </p>
         </div>
-        <p className="text-sm font-medium text-[#68736A]">
-          {data.total} {data.total === 1 ? "batch" : "batches"} open
-        </p>
+        {isLoading && data.batches.length === 0 ? (
+          <Skeleton className="h-5 w-28" />
+        ) : (
+          <p className="text-sm font-medium text-[#68736A]">
+            {data.total} {data.total === 1 ? "batch" : "batches"} open
+          </p>
+        )}
       </motion.div>
 
       <motion.div
@@ -168,9 +174,7 @@ export default function BatchListing() {
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         >
           {contentKey === "loading" ? (
-            <div className="mt-8 flex items-center justify-center gap-2 py-16 text-sm text-[#68736A]">
-              <LoaderCircle size={18} className="animate-spin text-[#4D8B57]" /> Loading harvest batches...
-            </div>
+            <HarvestGridSkeleton count={6} />
           ) : contentKey === "empty" ? (
             <div className="mt-8 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCE4D8] bg-white px-6 py-16 text-center">
               <motion.span

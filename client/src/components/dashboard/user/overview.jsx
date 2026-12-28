@@ -44,7 +44,7 @@ export default function UserOverviewPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1440px]">
+    <div className="mx-auto max-w-7xl">
       <PageHeading
         eyebrow="Buyer overview"
         title="Your dashboard"
@@ -63,7 +63,8 @@ export default function UserOverviewPage() {
             key={key}
             index={index}
             label={label}
-            value={isLoading || value === undefined ? "..." : `${prefix}${formatCount(value)}`}
+            value={`${prefix}${formatCount(value)}`}
+            isLoading={isLoading || value === undefined}
             icon={icon}
             suffix={suffix}
             note={note}

@@ -18,6 +18,8 @@ import {
   updateOperatorVerification,
 } from "@/lib/actions/admin";
 import { EmptyTableState, PageHeading, TableFrame } from "./shared";
+import { TableRowsSkeleton } from "@/components/shared/loading-skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState([]);
@@ -86,7 +88,7 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1440px]">
+    <div className="mx-auto max-w-7xl">
       <PageHeading
         eyebrow="Account management"
         title="Manage users"
@@ -98,7 +100,7 @@ export default function AdminUsersPage() {
           <p className="font-semibold text-[#26332B]">
             All accounts{" "}
             <span className="ml-1 text-xs font-normal text-[#879289]">
-              {isLoading ? "Loading…" : `${filteredUsers.length} shown`}
+              {isLoading ? <Skeleton className="inline-block h-3 w-12 align-middle" /> : `${filteredUsers.length} shown`}
             </span>
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -144,7 +146,7 @@ export default function AdminUsersPage() {
           </thead>
           <tbody>
             {isLoading ? (
-              <EmptyTableState columns={6} message="Loading users…" />
+              <TableRowsSkeleton columns={6} />
             ) : error ? (
               <EmptyTableState columns={6} message={error} />
             ) : filteredUsers.length === 0 ? (

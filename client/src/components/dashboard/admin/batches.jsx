@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { EmptyTableState, PageHeading, StatusBadge, TableFrame } from "./shared";
+import { TableRowsSkeleton } from "@/components/shared/loading-skeletons";
 import { getAdminBatches } from "@/lib/actions/admin";
 
 export default function AdminBatchesPage() {
@@ -30,7 +31,7 @@ export default function AdminBatchesPage() {
   );
 
   return (
-    <div className="mx-auto max-w-[1440px]">
+    <div className="mx-auto max-w-7xl">
       <PageHeading
         eyebrow="Marketplace inventory"
         title="All batches"
@@ -72,7 +73,7 @@ export default function AdminBatchesPage() {
           </thead>
           <tbody>
             {isLoading ? (
-              <EmptyTableState columns={6} message="Loading batches..." />
+              <TableRowsSkeleton columns={6} />
             ) : filteredBatches.length === 0 ? (
               <EmptyTableState columns={6} message="No batches match this status." />
             ) : (

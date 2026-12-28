@@ -46,7 +46,7 @@ export default function UserOrdersPage() {
   });
 
   return (
-    <div className="mx-auto max-w-[1440px]">
+    <div className="mx-auto max-w-7xl">
       <PageHeading
         eyebrow="Buyer orders"
         title="My orders"

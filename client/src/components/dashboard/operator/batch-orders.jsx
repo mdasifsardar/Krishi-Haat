@@ -34,7 +34,7 @@ export default function BatchOrdersPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1440px]">
+    <div className="mx-auto max-w-7xl">
       <PageHeading
         eyebrow="Batch orders"
         title={batch?.title || "Batch orders"}

@@ -22,6 +22,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -52,6 +53,7 @@ export default function AddBatchPage() {
   const router = useRouter();
   const { data: session } = authClient.useSession();
   const [crops, setCrops] = useState([]);
+  const [isCropsLoading, setIsCropsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [form, setForm] = useState({
     cropId: "",
@@ -69,7 +71,8 @@ export default function AddBatchPage() {
     let active = true;
     getActiveCrops()
       .then((result) => { if (active) setCrops(result.crops || []); })
-      .catch((error) => toast.error(error.message));
+      .catch((error) => toast.error(error.message))
+      .finally(() => { if (active) setIsCropsLoading(false); });
     return () => { active = false; };
   }, []);
 
@@ -99,7 +102,7 @@ export default function AddBatchPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1200px]">
+    <div className="mx-auto max-w-7xl">
       <PageHeading
         eyebrow="Operator workspace"
         title="Add a batch"
@@ -137,6 +140,9 @@ export default function AddBatchPage() {
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="crop" className="text-[#354239]">Crop</Label>
+            {isCropsLoading ? (
+              <Skeleton className="h-11 w-full rounded-xl" />
+            ) : (
             <Select
               value={form.cropId}
               onValueChange={(cropId) => setForm((current) => ({ ...current, cropId }))}
@@ -153,6 +159,7 @@ export default function AddBatchPage() {
                 ))}
               </SelectContent>
             </Select>
+            )}
           </div>
 
           <Field label="Title" htmlFor="title" icon={Package}>

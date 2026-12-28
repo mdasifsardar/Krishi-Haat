@@ -27,7 +27,7 @@ export default function AdminTransactionsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-[1440px]">
+    <div className="mx-auto max-w-7xl">
       <PageHeading
         eyebrow="Payments and revenue"
         title="Transactions"

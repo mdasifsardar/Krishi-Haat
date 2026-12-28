@@ -34,6 +34,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EmptyTableState, PageHeading, StatusBadge, TableFrame } from "../admin/shared";
+import { TableRowsSkeleton } from "@/components/shared/loading-skeletons";
 
 function CropImage({ image, name }) {
   return (
@@ -215,7 +216,7 @@ export default function MyBatchesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1440px]">
+    <div className="mx-auto max-w-7xl">
       <PageHeading
         eyebrow="Operator workspace"
         title="My batches"
@@ -267,7 +268,7 @@ export default function MyBatchesPage() {
           </thead>
           <tbody>
             {isLoading ? (
-              <EmptyTableState columns={7} message="Loading batches..." />
+              <TableRowsSkeleton columns={7} />
             ) : filtered.length === 0 ? (
               <EmptyTableState columns={7} message="No batches found." />
             ) : (

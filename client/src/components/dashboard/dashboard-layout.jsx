@@ -28,6 +28,8 @@ import { getDashboardRoute } from "@/lib/routes";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { DashboardPageSkeleton } from "@/components/shared/loading-skeletons";
 
 // Keep dashboard navigation limited to the signed-in role's work areas.
 const roleMenus = {
@@ -148,11 +150,33 @@ export default function DashboardLayout({ children }) {
   // Keep dashboard content private while the session is loading or absent.
   if (isPending) {
     return (
-      <main className="grid min-h-[70vh] place-items-center bg-[#F8F7F1] p-6">
-        <div className="rounded-2xl border border-[#E2E8DF] bg-white px-6 py-5 text-sm text-[#68736A] shadow-sm">
-          Loading your dashboard...
+      <div className="flex min-h-screen bg-[#F8F7F1]" aria-busy="true" aria-label="Loading dashboard">
+        <aside className="hidden w-64 shrink-0 flex-col border-r border-[#E2E8DF] bg-white p-4 lg:flex">
+          <div className="mb-8 flex items-center gap-3 px-2">
+            <Skeleton className="size-10 rounded-xl" />
+            <Skeleton className="h-5 w-28" />
+          </div>
+          <div className="space-y-2">
+            {Array.from({ length: 5 }, (_, index) => (
+              <Skeleton key={index} className="h-11 w-full rounded-xl" />
+            ))}
+          </div>
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-h-[72px] items-center justify-between border-b border-[#E2E8DF] bg-white/70 px-4 sm:px-6 lg:px-8">
+            <div className="space-y-2">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-5 w-36" />
+            </div>
+            <Skeleton className="size-10 rounded-full" />
+          </div>
+          <main className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+            <div className="mx-auto max-w-7xl">
+              <DashboardPageSkeleton />
+            </div>
+          </main>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -231,7 +255,9 @@ export default function DashboardLayout({ children }) {
           </div>
         </header>
         <main className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-          {children}
+          <div className="mx-auto max-w-7xl">
+            {children}
+          </div>
         </main>
       </div>
 

@@ -10,7 +10,6 @@ import {
   ArrowLeft,
   CalendarDays,
   CircleDollarSign,
-  LoaderCircle,
   MapPin,
   Package,
   Scale,
@@ -19,6 +18,7 @@ import {
 } from "lucide-react";
 import { getBatchById } from "@/lib/actions/batch";
 import { Button } from "@/components/ui/button";
+import { BatchDetailSkeleton } from "@/components/shared/loading-skeletons";
 
 export default function BatchDetailPage() {
   const { id } = useParams();
@@ -47,20 +47,20 @@ export default function BatchDetailPage() {
   }, [id]);
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center gap-2 px-4 py-24 text-sm text-[#68736A]">
-        <LoaderCircle size={18} className="animate-spin text-[#4D8B57]" /> Loading harvest batch...
-      </div>
-    );
+    return <BatchDetailSkeleton />;
   }
 
   if (error || !batch) {
     return (
-      <div className="mx-auto max-w-[960px] px-4 py-16 text-center">
-        <p className="text-lg font-semibold text-[#26332B]">{error || "Harvest batch not found."}</p>
-        <Button type="button" render={<Link href="/batches" />} nativeButton={false} className="mt-5 rounded-full bg-[#245B3A] text-white hover:bg-[#19482d]">
-          <ArrowLeft size={16} /> Back to harvest batches
-        </Button>
+      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-xl rounded-3xl border border-[#E2E8DF] bg-white px-6 py-12 text-center shadow-sm">
+          <Sprout size={32} className="mx-auto text-[#4D8B57]" />
+          <p className="mt-4 text-lg font-semibold text-[#26332B]">{error || "Harvest batch not found."}</p>
+          <p className="mt-2 text-sm text-[#68736A]">This harvest batch may have been removed or is no longer open.</p>
+          <Button type="button" render={<Link href="/batches" />} nativeButton={false} className="mt-6 rounded-full bg-[#245B3A] text-white hover:bg-[#19482d]">
+            <ArrowLeft size={16} /> Back to harvest batches
+          </Button>
+        </div>
       </div>
     );
   }
@@ -75,7 +75,7 @@ export default function BatchDetailPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1120px] px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35 }}>
         <Button type="button" variant="outline" render={<Link href="/batches" />} nativeButton={false} className="rounded-full">
           <ArrowLeft size={16} /> Back to harvest batches

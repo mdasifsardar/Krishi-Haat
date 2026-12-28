@@ -9,6 +9,7 @@ import { getPublicBatches } from "@/lib/actions/batch";
 import { Button } from "@/components/ui/button";
 import { FadeIn, StaggerGroup, StaggerItem } from "@/components/motion/primitives";
 import HarvestCard from "@/components/marketplace/harvest-card";
+import { HarvestGridSkeleton } from "@/components/shared/loading-skeletons";
 
 const highlights = [
   { title: "Verified farm groups", description: "Every operator is reviewed by an administrator before posting harvests.", icon: ShieldCheck },
@@ -38,7 +39,7 @@ export default function Home() {
   return (
     <div className="flex-1">
       <section className="border-b border-[#E2E8DF] bg-[#F7F9F5]">
-        <div className="mx-auto grid max-w-[1440px] gap-8 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-20">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-20">
           <StaggerGroup>
             <StaggerItem className="w-fit">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF4E8] px-3 py-1 text-xs font-semibold text-[#397246]">
@@ -80,7 +81,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <FadeIn inView className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-[#4D8B57]">Open now</p>
@@ -95,7 +96,7 @@ export default function Home() {
         </FadeIn>
 
         {isLoading ? (
-          <p className="mt-8 text-sm text-[#68736A]">Loading harvest batches...</p>
+          <HarvestGridSkeleton count={3} />
         ) : batches.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-dashed border-[#DCE4D8] bg-white px-6 py-12 text-center">
             <p className="text-base font-semibold text-[#26332B]">No open harvest batches yet</p>

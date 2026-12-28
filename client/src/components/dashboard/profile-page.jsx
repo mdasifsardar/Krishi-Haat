@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ProfileFormSkeleton } from "@/components/shared/loading-skeletons";
 
 // Keep profile inputs aligned with the fields Better Auth stores on the user.
 const profileFields = [
@@ -47,11 +48,7 @@ export default function ProfilePage() {
 
   // Wait for session data before mounting the editor's initial form state.
   if (!user) {
-    return (
-      <p className="mx-auto max-w-4xl rounded-2xl border border-[#E2E8DF] bg-white p-6 text-sm text-[#68736A]">
-        Loading your profile...
-      </p>
-    );
+    return <ProfileFormSkeleton />;
   }
 
   return <ProfileEditor key={user.id} user={user} refetch={refetch} />;
@@ -125,7 +122,7 @@ function ProfileEditor({ user, refetch }) {
   };
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-7">
         <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#4D8B57]">
           Account settings

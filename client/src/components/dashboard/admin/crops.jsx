@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { EmptyTableState, PageHeading, TableFrame } from "./shared";
+import { TableRowsSkeleton } from "@/components/shared/loading-skeletons";
 import {
   createAdminCrop,
   deleteAdminCrop,
@@ -306,7 +307,7 @@ export default function AdminCropsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1440px]">
+    <div className="mx-auto max-w-7xl">
       <PageHeading
         eyebrow="Catalog management"
         title="Manage crops"
@@ -361,7 +362,7 @@ export default function AdminCropsPage() {
           </thead>
           <tbody>
             {isLoading ? (
-              <EmptyTableState columns={5} message="Loading crops..." />
+              <TableRowsSkeleton columns={5} />
             ) : filteredCrops.length === 0 ? (
               <EmptyTableState columns={5} message="No crops found." />
             ) : (

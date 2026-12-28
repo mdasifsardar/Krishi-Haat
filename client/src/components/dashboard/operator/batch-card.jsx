@@ -3,8 +3,9 @@
 // Shared operator stat card UI for the overview and batch order summary.
 import { motion } from "framer-motion";
 import { Activity } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export default function BatchCard({ label, value, icon: Icon, note, suffix, index = 0 }) {
+export default function BatchCard({ label, value, icon: Icon, note, suffix, index = 0, isLoading = false }) {
   return (
     <motion.article
       initial={{ opacity: 0, y: 14 }}
@@ -22,9 +23,13 @@ export default function BatchCard({ label, value, icon: Icon, note, suffix, inde
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-[#68736A]">{label}</p>
-          <p className="mt-3 text-2xl font-bold tracking-tight text-[#26332B] sm:text-[1.8rem]">
-            {value}{suffix ? ` ${suffix}` : ""}
-          </p>
+          {isLoading ? (
+            <Skeleton className="mt-3 h-8 w-24" />
+          ) : (
+            <p className="mt-3 text-2xl font-bold tracking-tight text-[#26332B] sm:text-[1.8rem]">
+              {value}{suffix ? ` ${suffix}` : ""}
+            </p>
+          )}
         </div>
         <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#EDF3E8] text-[#245B3A]">
           <Icon size={20} />
