@@ -2,6 +2,7 @@
 
 // Browse open harvest batches from the public API with search, filter, sort, and paging.
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { LoaderCircle, Search, Sprout } from "lucide-react";
 import { getPublicBatches } from "@/lib/actions/batch";
@@ -78,9 +79,20 @@ export default function BatchListing() {
     };
   }, [filters, page]);
 
+  const contentKey = isLoading && data.batches.length === 0
+    ? "loading"
+    : data.batches.length === 0
+      ? "empty"
+      : "grid";
+
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"
+      >
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-[#4D8B57]">Farm to home</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#26332B] sm:text-4xl">
@@ -93,9 +105,14 @@ export default function BatchListing() {
         <p className="text-sm font-medium text-[#68736A]">
           {data.total} {data.total === 1 ? "batch" : "batches"} open
         </p>
-      </div>
+      </motion.div>
 
-      <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-[#E2E8DF] bg-white p-4 sm:flex-row sm:flex-wrap sm:items-center">
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+        className="mt-6 flex flex-col gap-3 rounded-2xl border border-[#E2E8DF] bg-white p-4 sm:flex-row sm:flex-wrap sm:items-center"
+      >
         <div className="relative flex-1 sm:min-w-56">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#879289]" />
           <Input
@@ -134,7 +151,7 @@ export default function BatchListing() {
             <SelectItem value="harvest-asc">Harvest date: soonest</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </motion.div>
 
       {error ? (
         <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -142,23 +159,40 @@ export default function BatchListing() {
         </p>
       ) : null}
 
-      {isLoading ? (
-        <div className="mt-8 flex items-center justify-center gap-2 py-16 text-sm text-[#68736A]">
-          <LoaderCircle size={18} className="animate-spin text-[#4D8B57]" /> Loading harvest batches...
-        </div>
-      ) : data.batches.length === 0 ? (
-        <div className="mt-8 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCE4D8] bg-white px-6 py-16 text-center">
-          <span className="grid size-12 place-items-center rounded-2xl bg-[#EDF3E8] text-[#245B3A]"><Sprout size={22} /></span>
-          <p className="mt-4 text-base font-semibold text-[#26332B]">No open harvest batches found</p>
-          <p className="mt-1 text-sm text-[#879289]">Try a different search, or check back when farm groups post new harvests.</p>
-        </div>
-      ) : (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {data.batches.map((batch) => (
-            <HarvestCard key={batch._id} batch={batch} />
-          ))}
-        </div>
-      )}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={contentKey}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: isLoading && contentKey === "grid" ? 0.55 : 1, y: 0 }}
+          exit={{ opacity: 0, y: -8, transition: { duration: 0.16 } }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {contentKey === "loading" ? (
+            <div className="mt-8 flex items-center justify-center gap-2 py-16 text-sm text-[#68736A]">
+              <LoaderCircle size={18} className="animate-spin text-[#4D8B57]" /> Loading harvest batches...
+            </div>
+          ) : contentKey === "empty" ? (
+            <div className="mt-8 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCE4D8] bg-white px-6 py-16 text-center">
+              <motion.span
+                initial={{ scale: 0.85 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                className="grid size-12 place-items-center rounded-2xl bg-[#EDF3E8] text-[#245B3A]"
+              >
+                <Sprout size={22} />
+              </motion.span>
+              <p className="mt-4 text-base font-semibold text-[#26332B]">No open harvest batches found</p>
+              <p className="mt-1 text-sm text-[#879289]">Try a different search, or check back when farm groups post new harvests.</p>
+            </div>
+          ) : (
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {data.batches.map((batch) => (
+                <HarvestCard key={batch._id} batch={batch} />
+              ))}
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
 
       {data.totalPages > 1 ? (
         <div className="mt-8 flex items-center justify-center gap-3">

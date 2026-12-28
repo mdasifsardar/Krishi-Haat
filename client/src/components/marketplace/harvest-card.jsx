@@ -2,6 +2,7 @@
 
 // Show one open harvest batch in the public marketplace.
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { ArrowUpRight, CalendarDays, MapPin, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -11,7 +12,18 @@ export default function HarvestCard({ batch }) {
     : "—";
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-[#E2E8DF] bg-white shadow-[0_4px_20px_rgba(36,91,58,0.035)] transition hover:border-[#BED3B6]">
+    <motion.article
+      initial={{ opacity: 0, y: 22 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      whileHover={{
+        y: -5,
+        boxShadow: "0 18px 38px rgba(36, 91, 58, 0.1)",
+        transition: { type: "spring", stiffness: 360, damping: 24 },
+      }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      className="flex flex-col overflow-hidden rounded-2xl border border-[#E2E8DF] bg-white shadow-[0_4px_20px_rgba(36,91,58,0.035)] transition-colors hover:border-[#BED3B6]"
+    >
       <div
         aria-hidden="true"
         className="grid h-48 w-full place-items-center bg-[#E6EFE2] bg-cover bg-center text-3xl font-bold text-[#245B3A]"
@@ -54,6 +66,6 @@ export default function HarvestCard({ batch }) {
           </Button>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }

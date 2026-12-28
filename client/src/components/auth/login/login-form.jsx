@@ -2,6 +2,7 @@
 
 // Present the KrishiHaat sign-in form using the same responsive harvest layout.
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { ArrowRight, Check, Eye, EyeOff, Leaf, LoaderCircle, ShieldCheck } from "lucide-react";
 import RegisterHero from "../register/register-hero";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,12 @@ export default function LoginPage() {
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-[#F8F7F1]">
       <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
-        <div className="grid overflow-hidden rounded-[2rem] border border-[#E2E8DF] bg-white shadow-[0_24px_70px_rgba(36,91,58,0.09)] lg:min-h-[680px] lg:grid-cols-[0.9fr_1.1fr]">
+        <motion.div
+          initial={{ opacity: 0, y: 20, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="grid overflow-hidden rounded-[2rem] border border-[#E2E8DF] bg-white shadow-[0_24px_70px_rgba(36,91,58,0.09)] lg:min-h-[680px] lg:grid-cols-[0.9fr_1.1fr]"
+        >
           {/* Reuse the registration page's farm story to keep auth pages visually consistent. */}
           <RegisterHero />
 
@@ -145,7 +151,7 @@ export default function LoginPage() {
               </div>
             </div>
           </section>
-        </div>
+        </motion.div>
       </div>
     </main>
   );

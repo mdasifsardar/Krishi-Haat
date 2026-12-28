@@ -2,6 +2,7 @@
 
 // Registration page for buyers and farmer operators, styled with KrishiHaat's harvest palette.
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   Check,
@@ -51,7 +52,12 @@ export default function RegisterForm() {
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-[#F8F7F1]">
       <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
-        <div className="grid overflow-hidden rounded-[2rem] border border-[#E2E8DF] bg-white shadow-[0_24px_70px_rgba(36,91,58,0.09)] lg:min-h-[720px] lg:grid-cols-[0.9fr_1.1fr]">
+        <motion.div
+          initial={{ opacity: 0, y: 20, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="grid overflow-hidden rounded-[2rem] border border-[#E2E8DF] bg-white shadow-[0_24px_70px_rgba(36,91,58,0.09)] lg:min-h-[720px] lg:grid-cols-[0.9fr_1.1fr]"
+        >
           {/* Keep the farm story separate from the interactive registration form. */}
           <RegisterHero />
 
@@ -250,7 +256,7 @@ export default function RegisterForm() {
               </div>
             </div>
           </section>
-        </div>
+        </motion.div>
       </div>
     </main>
   );

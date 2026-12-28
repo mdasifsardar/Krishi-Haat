@@ -105,9 +105,10 @@ export default function OperatorOverviewPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {overviewStats.map(({ key, label, value, icon, suffix }) => (
+        {overviewStats.map(({ key, label, value, icon, suffix }, index) => (
           <BatchCard
             key={key}
+            index={index}
             label={label}
             value={isLoading || value === undefined ? "..." : formatCount(value)}
             icon={icon}

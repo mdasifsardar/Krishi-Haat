@@ -1,4 +1,5 @@
 import { Geist, Geist_Mono } from "next/font/google";
+import MotionProvider from "@/components/motion/motion-provider";
 import Navbar from "@/components/shared/navbar";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
@@ -25,8 +26,10 @@ export default function RootLayout({ children }) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <Navbar />
-        {children}
+        <MotionProvider>
+          <Navbar />
+          {children}
+        </MotionProvider>
         {/* Keep Better Auth feedback available across all app routes. */}
         <Toaster position="top-right" richColors />
       </body>

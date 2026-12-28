@@ -1,11 +1,24 @@
 "use client";
 
 // Shared operator stat card UI for the overview and batch order summary.
+import { motion } from "framer-motion";
 import { Activity } from "lucide-react";
 
-export default function BatchCard({ label, value, icon: Icon, note, suffix }) {
+export default function BatchCard({ label, value, icon: Icon, note, suffix, index = 0 }) {
   return (
-    <article className="rounded-2xl border border-[#E2E8DF] bg-white p-5 shadow-[0_4px_20px_rgba(36,91,58,0.035)] sm:p-6">
+    <motion.article
+      initial={{ opacity: 0, y: 14 }}
+      animate={{
+        opacity: 1,
+        y: 0,
+        transition: { duration: 0.4, delay: index * 0.06, ease: [0.22, 1, 0.36, 1] },
+      }}
+      whileHover={{
+        y: -3,
+        transition: { type: "spring", stiffness: 400, damping: 26 },
+      }}
+      className="rounded-2xl border border-[#E2E8DF] bg-white p-5 shadow-[0_4px_20px_rgba(36,91,58,0.035)] sm:p-6"
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-[#68736A]">{label}</p>
@@ -21,6 +34,6 @@ export default function BatchCard({ label, value, icon: Icon, note, suffix }) {
         <Activity size={14} />
         <span>{note || "Aggregated from your batches"}</span>
       </div>
-    </article>
+    </motion.article>
   );
 }

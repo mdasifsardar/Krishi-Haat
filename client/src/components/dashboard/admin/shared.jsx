@@ -1,7 +1,9 @@
+import { FadeIn } from "@/components/motion/primitives";
+
 // Share common headings, table structure, empty states, and status styles across admin pages.
 export function PageHeading({ eyebrow, title, description, action }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
+    <FadeIn y={12} duration={0.4} className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#4D8B57]">
           {eyebrow}
@@ -14,18 +16,18 @@ export function PageHeading({ eyebrow, title, description, action }) {
         </p>
       </div>
       {action}
-    </div>
+    </FadeIn>
   );
 }
 
 // Keep wide data tables scrollable on narrow screens instead of shrinking columns.
 export function TableFrame({ children }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-[#E2E8DF] bg-white">
+    <FadeIn y={0} duration={0.4} className="overflow-x-auto rounded-2xl border border-[#E2E8DF] bg-white">
       <table className="w-full min-w-[760px] border-collapse text-left text-sm">
         {children}
       </table>
-    </div>
+    </FadeIn>
   );
 }
 

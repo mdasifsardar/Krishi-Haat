@@ -47,8 +47,8 @@ export default function BatchOrdersPage() {
       />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {summaryCards.map(({ key, label, value, icon, suffix }) => (
-          <BatchCard key={key} label={label} value={value} icon={icon} suffix={suffix} note="Summary for this batch" />
+        {summaryCards.map(({ key, label, value, icon, suffix }, index) => (
+          <BatchCard key={key} index={index} label={label} value={value} icon={icon} suffix={suffix} note="Summary for this batch" />
         ))}
       </div>
 

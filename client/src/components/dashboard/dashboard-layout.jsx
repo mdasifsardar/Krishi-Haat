@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { LayoutGroup, motion } from "framer-motion";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -59,28 +60,39 @@ function isRouteActive(pathname, href) {
 }
 
 // Render links with labels on wide screens and accessible icon buttons when collapsed.
-function SidebarLinks({ links, pathname, collapsed, onNavigate }) {
-  return links.map(({ label, href, icon: Icon }) => {
-    const active = isRouteActive(pathname, href);
+function SidebarLinks({ links, pathname, collapsed, onNavigate, groupId = "desktop-sidebar" }) {
+  return (
+    <LayoutGroup id={groupId}>
+      {links.map(({ label, href, icon: Icon }) => {
+        const active = isRouteActive(pathname, href);
 
-    return (
-      <Link
-        key={href}
-        href={href}
-        title={collapsed ? label : undefined}
-        aria-current={active ? "page" : undefined}
-        onClick={onNavigate}
-        className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${
-          active
-            ? "bg-[#245B3A] text-white shadow-sm"
-            : "text-[#5C6B60] hover:bg-[#EDF3E8] hover:text-[#245B3A]"
-        } ${collapsed ? "justify-center" : ""}`}
-      >
-        <Icon size={19} className="shrink-0" />
-        {!collapsed ? <span>{label}</span> : null}
-      </Link>
-    );
-  });
+        return (
+          <Link
+            key={href}
+            href={href}
+            title={collapsed ? label : undefined}
+            aria-current={active ? "page" : undefined}
+            onClick={onNavigate}
+            className={`relative flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
+              active
+                ? "text-white"
+                : "text-[#5C6B60] hover:bg-[#EDF3E8] hover:text-[#245B3A]"
+            } ${collapsed ? "justify-center" : ""}`}
+          >
+            {active ? (
+              <motion.span
+                layoutId={`${groupId}-active-pill`}
+                className="absolute inset-0 rounded-xl bg-[#245B3A] shadow-sm"
+                transition={{ type: "spring", stiffness: 400, damping: 32 }}
+              />
+            ) : null}
+            <Icon size={19} className="relative z-10 shrink-0" />
+            {!collapsed ? <span className="relative z-10">{label}</span> : null}
+          </Link>
+        );
+      })}
+    </LayoutGroup>
+  );
 }
 
 // Show a profile image when available and initials otherwise.
@@ -185,7 +197,7 @@ export default function DashboardLayout({ children }) {
         </div>
         <p className={`mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#9AA49B] ${collapsed ? "sr-only" : ""}`}>Workspace</p>
         <nav aria-label="Dashboard navigation" className="flex flex-col gap-1">
-          <SidebarLinks links={links} pathname={pathname} collapsed={collapsed} />
+          <SidebarLinks links={links} pathname={pathname} collapsed={collapsed} groupId="desktop-sidebar" />
         </nav>
         <div className="mt-auto space-y-3 border-t border-[#E2E8DF] pt-4">
           <Link href="/" title={collapsed ? "Back to Home" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#5C6B60] hover:bg-[#EDF3E8] hover:text-[#245B3A] ${collapsed ? "justify-center" : ""}`}>
@@ -237,7 +249,7 @@ export default function DashboardLayout({ children }) {
               <Button type="button" variant="ghost" size="icon" aria-label="Close menu" onClick={() => setMobileOpen(false)}><X size={19} /></Button>
             </div>
             <nav aria-label="Dashboard navigation" className="flex flex-col gap-1">
-              <SidebarLinks links={links} pathname={pathname} collapsed={false} onNavigate={() => setMobileOpen(false)} />
+              <SidebarLinks links={links} pathname={pathname} collapsed={false} groupId="mobile-sidebar" onNavigate={() => setMobileOpen(false)} />
             </nav>
             <div className="mt-auto space-y-3 border-t border-[#E2E8DF] pt-4">
               <ProfileIdentity user={user} role={role} />

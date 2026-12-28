@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { LayoutGroup, motion } from "framer-motion";
 import { Leaf, Menu } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
@@ -30,22 +31,37 @@ function isActive(pathname, href) {
 }
 
 // Render the same public links in both the desktop bar and mobile sheet.
-function NavLinks({ links, pathname, onNavigate, mobile = false }) {
-  return links.map((link) => (
-    <Link
-      key={link.href}
-      href={link.href}
-      aria-current={isActive(pathname, link.href) ? "page" : undefined}
-      onClick={onNavigate}
-      className={`rounded-full px-4 py-2.5 text-sm font-medium transition-colors ${
-        isActive(pathname, link.href)
-          ? "bg-[#edf3e8] text-[#245B3A]"
-          : "text-[#59675D] hover:bg-[#f3f5ef] hover:text-[#245B3A]"
-      } ${mobile ? "w-full" : ""}`}
-    >
-      {link.label}
-    </Link>
-  ));
+function NavLinks({ links, pathname, onNavigate, mobile = false, groupId = "desktop-nav" }) {
+  return (
+    <LayoutGroup id={groupId}>
+      {links.map((link) => {
+        const active = isActive(pathname, link.href);
+
+        return (
+          <Link
+            key={link.href}
+            href={link.href}
+            aria-current={active ? "page" : undefined}
+            onClick={onNavigate}
+            className={`relative rounded-full px-4 py-2.5 text-sm font-medium transition-colors ${
+              active
+                ? "text-[#245B3A]"
+                : "text-[#59675D] hover:bg-[#f3f5ef] hover:text-[#245B3A]"
+            } ${mobile ? "w-full" : ""}`}
+          >
+            {active ? (
+              <motion.span
+                layoutId={`${groupId}-active-pill`}
+                className="absolute inset-0 rounded-full bg-[#edf3e8]"
+                transition={{ type: "spring", stiffness: 400, damping: 32 }}
+              />
+            ) : null}
+            <span className="relative z-10">{link.label}</span>
+          </Link>
+        );
+      })}
+    </LayoutGroup>
+  );
 }
 
 export default function Navbar({ user = null, onLogout, showAI = false }) {
@@ -100,9 +116,13 @@ export default function Navbar({ user = null, onLogout, showAI = false }) {
           className="flex shrink-0 items-center gap-2.5 rounded-lg text-[#245B3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D8B57]"
           aria-label="KrishiHaat home"
         >
-          <span className="grid size-10 place-items-center rounded-2xl bg-[#245B3A] text-white">
+          <motion.span
+            className="grid size-10 place-items-center rounded-2xl bg-[#245B3A] text-white"
+            whileHover={{ rotate: -10, scale: 1.06 }}
+            transition={{ type: "spring", stiffness: 320, damping: 20 }}
+          >
             <Leaf size={21} strokeWidth={2.3} />
-          </span>
+          </motion.span>
           <span className="text-xl font-extrabold tracking-[-0.06em]">
             Krishi<span className="text-[#4D8B57]">Haat</span>
           </span>
@@ -110,7 +130,7 @@ export default function Navbar({ user = null, onLogout, showAI = false }) {
 
         {/* Keep the full navigation for wide screens; use the sheet below tablets. */}
         <div className="hidden items-center gap-1 lg:flex">
-          <NavLinks links={links} pathname={pathname} />
+          <NavLinks links={links} pathname={pathname} groupId="desktop-nav" />
         </div>
 
         <div className="hidden items-center gap-3 lg:flex">
@@ -168,6 +188,7 @@ export default function Navbar({ user = null, onLogout, showAI = false }) {
                   links={links}
                   pathname={pathname}
                   mobile
+                  groupId="mobile-nav"
                   onNavigate={() => setMobileOpen(false)}
                 />
               </div>

@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { motion } from "framer-motion";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -75,20 +76,30 @@ export default function BatchDetailPage() {
 
   return (
     <div className="mx-auto max-w-[1120px] px-4 py-10 sm:px-6 lg:px-8">
-      <Button type="button" variant="outline" render={<Link href="/batches" />} nativeButton={false} className="rounded-full">
-        <ArrowLeft size={16} /> Back to harvest batches
-      </Button>
+      <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35 }}>
+        <Button type="button" variant="outline" render={<Link href="/batches" />} nativeButton={false} className="rounded-full">
+          <ArrowLeft size={16} /> Back to harvest batches
+        </Button>
+      </motion.div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <div
+        <motion.div
           aria-hidden="true"
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="grid min-h-72 place-items-center rounded-2xl border border-[#E2E8DF] bg-[#E6EFE2] bg-cover bg-center text-5xl font-bold text-[#245B3A]"
           style={batch.image ? { backgroundImage: `url('${batch.image}')` } : undefined}
         >
           {batch.image ? null : (batch.cropName || "KH").slice(0, 2).toUpperCase()}
-        </div>
+        </motion.div>
 
-        <div className="flex flex-col justify-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col justify-center"
+        >
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-[#EAF4E8] px-3 py-1 text-xs font-semibold text-[#397246]">{batch.cropName || "Harvest"}</span>
             <span className="rounded-full bg-[#F1F2F0] px-3 py-1 text-xs font-medium text-[#68736A]">{batch.category}</span>
@@ -100,20 +111,31 @@ export default function BatchDetailPage() {
             <Store size={16} className="text-[#4D8B57]" />
             {batch.farmName || batch.operatorName || "Verified farm group"}
           </p>
-        </div>
+        </motion.div>
       </div>
 
-      <section className="mt-6 rounded-2xl border border-[#E2E8DF] bg-white p-5 sm:p-6">
+      <motion.section
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        className="mt-6 rounded-2xl border border-[#E2E8DF] bg-white p-5 sm:p-6"
+      >
         <h2 className="font-semibold text-[#26332B]">Batch details</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {details.map(({ label, value, icon: Icon }) => (
-            <div key={label} className="rounded-xl border border-[#E7ECE4] bg-[#FAFBF9] p-4">
+          {details.map(({ label, value, icon: Icon }, index) => (
+            <motion.div
+              key={label}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.25 + index * 0.05, ease: [0.22, 1, 0.36, 1] }}
+              className="rounded-xl border border-[#E7ECE4] bg-[#FAFBF9] p-4"
+            >
               <p className="flex items-center gap-1.5 text-xs text-[#879289]"><Icon size={14} className="text-[#4D8B57]" /> {label}</p>
               <p className="mt-2 text-lg font-semibold text-[#26332B]">{value}</p>
-            </div>
+            </motion.div>
           ))}
         </div>
-      </section>
+      </motion.section>
     </div>
   );
 }

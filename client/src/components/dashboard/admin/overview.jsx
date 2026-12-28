@@ -2,6 +2,7 @@
 
 // Show live platform metrics returned from MongoDB aggregation pipelines.
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import {
   Activity,
   BarChart3,
@@ -77,7 +78,7 @@ export default function AdminOverviewPage() {
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {overviewStats.map(({ key, label, icon: Icon }) => {
+        {overviewStats.map(({ key, label, icon: Icon }, index) => {
           const value = overview?.[key];
           const displayValue =
             isLoading || value === undefined
@@ -87,8 +88,18 @@ export default function AdminOverviewPage() {
                 : Number(value).toLocaleString("en-BD");
 
           return (
-            <article
+            <motion.article
               key={key}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                transition: { duration: 0.4, delay: index * 0.06, ease: [0.22, 1, 0.36, 1] },
+              }}
+              whileHover={{
+                y: -3,
+                transition: { type: "spring", stiffness: 400, damping: 26 },
+              }}
               className="rounded-2xl border border-[#E2E8DF] bg-white p-5 shadow-[0_4px_20px_rgba(36,91,58,0.035)] sm:p-6"
             >
               <div className="flex items-start justify-between gap-3">
@@ -112,7 +123,7 @@ export default function AdminOverviewPage() {
                       : "Aggregated from MongoDB"}
                 </span>
               </div>
-            </article>
+            </motion.article>
           );
         })}
       </div>
@@ -144,9 +155,11 @@ export default function AdminOverviewPage() {
                     {item.category}
                   </span>
                   <div className="h-3 overflow-hidden rounded-full bg-[#EDF2EA]">
-                    <div
+                    <motion.div
                       className="h-full rounded-full bg-[#4D8B57]"
-                      style={{ width: `${maxRevenue ? (Number(item.revenue) / maxRevenue) * 100 : 0}%` }}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${maxRevenue ? (Number(item.revenue) / maxRevenue) * 100 : 0}%` }}
+                      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
                     />
                   </div>
                   <span className="text-right text-xs font-semibold text-[#354239]">
