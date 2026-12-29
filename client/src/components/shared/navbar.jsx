@@ -109,7 +109,7 @@ export default function Navbar({ user = null, onLogout, showAI = false }) {
     <header className="sticky top-0 z-50 border-b border-[#E2E8DF] bg-[#F8F7F1]/95 shadow-[0_3px_18px_rgba(36,91,58,0.04)] backdrop-blur-md">
       <nav
         aria-label="Main navigation"
-        className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3 sm:px-8 lg:px-10"
+        className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8"
       >
         <Link
           href="/"

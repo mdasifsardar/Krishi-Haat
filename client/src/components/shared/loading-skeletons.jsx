@@ -149,19 +149,31 @@ export function DashboardPageSkeleton() {
 export function BatchDetailSkeleton() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8" aria-busy="true" aria-label="Loading harvest batch">
-      <Skeleton className="h-10 w-48 rounded-full" />
+      <Skeleton className="h-8 w-44 rounded-full" />
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Skeleton className="min-h-72 w-full rounded-2xl" />
         <div className="flex flex-col justify-center">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Skeleton className="h-6 w-24 rounded-full" />
-            <Skeleton className="h-6 w-20 rounded-full" />
-            <Skeleton className="h-6 w-20 rounded-full" />
+            <Skeleton className="h-6 w-16 rounded-full" />
+            <Skeleton className="h-6 w-16 rounded-full" />
           </div>
           <Skeleton className="mt-4 h-9 w-4/5" />
-          <Skeleton className="mt-4 h-4 w-full" />
-          <Skeleton className="mt-2 h-4 w-5/6" />
-          <Skeleton className="mt-6 h-4 w-48" />
+          <div className="mt-3 space-y-2">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+          <div className="mt-4 flex items-center gap-2">
+            <Skeleton className="size-4 rounded-full" />
+            <Skeleton className="h-4 w-32" />
+          </div>
+          <div className="mt-6 rounded-2xl border border-[#DCE8D7] bg-[#F7FAF5] p-5">
+            <Skeleton className="h-3 w-40" />
+            <Skeleton className="mt-2 h-8 w-32" />
+            <Skeleton className="mt-1 h-4 w-60 max-w-full" />
+            <Skeleton className="mt-4 h-11 w-40 rounded-full" />
+            <Skeleton className="mt-3 h-3 w-72 max-w-full" />
+          </div>
         </div>
       </div>
       <div className="mt-6 rounded-2xl border border-[#E2E8DF] bg-white p-5 sm:p-6">

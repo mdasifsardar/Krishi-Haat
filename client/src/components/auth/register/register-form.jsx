@@ -51,7 +51,7 @@ export default function RegisterForm() {
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-[#F8F7F1]">
-      <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
+      <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
         <motion.div
           initial={{ opacity: 0, y: 20, scale: 0.99 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}

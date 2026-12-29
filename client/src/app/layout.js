@@ -31,7 +31,7 @@ export default function RootLayout({ children }) {
         <LenisProvider>
           <MotionProvider>
             <Navbar />
-            {children}
+            <div className="w-full flex-1">{children}</div>
           </MotionProvider>
         </LenisProvider>
         {/* Keep Better Auth feedback available across all app routes. */}
