@@ -39,11 +39,23 @@ export default function useLogin() {
         return;
       }
 
-      // Read the account role and use it as the dashboard route name.
+      // Read the account role and use it as the default dashboard route name.
       const role = data?.user?.role || "user";
 
+      // Return buyers to a safe internal page they came from (e.g. a batch detail).
+      const requestedNext = new URLSearchParams(window.location.search).get("next");
+      const isSafeInternalPath =
+        requestedNext &&
+        requestedNext.startsWith("/") &&
+        !requestedNext.startsWith("//") &&
+        !requestedNext.startsWith("/\\") &&
+        (role === "user"
+          ? !requestedNext.startsWith("/dashboard/admin") &&
+            !requestedNext.startsWith("/dashboard/operator")
+          : !requestedNext.startsWith("/dashboard/user"));
+
       toast.success("Welcome back to KrishiHaat!");
-      router.replace(`/dashboard/${role}`);
+      router.replace(isSafeInternalPath ? requestedNext : `/dashboard/${role}`);
       router.refresh();
     } catch (error) {
       toast.error(

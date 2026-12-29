@@ -38,8 +38,8 @@ export default function UserOverviewPage() {
 
   const stats = [
     { key: "totalOrders", label: "Total orders", value: overview?.totalOrders, icon: Package, note: "All your orders" },
-    { key: "activeOrders", label: "Active orders", value: overview?.activeOrders, icon: ShoppingBag, note: "Confirmed and dispatched" },
-    { key: "totalKg", label: "Total kg purchased", value: overview?.totalKg, icon: Scale, suffix: "kg", note: "From completed orders" },
+    { key: "activeOrders", label: "Active orders", value: overview?.activeOrders, icon: ShoppingBag, note: "Pending, confirmed & dispatched" },
+    { key: "totalKg", label: "Total kg reserved", value: overview?.totalKg, icon: Scale, suffix: "kg", note: "Excluding cancelled orders" },
     { key: "totalSpent", label: "Total spent", value: overview?.totalSpent, icon: CircleDollarSign, prefix: "BDT ", note: "Paid marketplace total" },
   ];
 
