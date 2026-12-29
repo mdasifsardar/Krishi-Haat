@@ -1,8 +1,9 @@
-import { Router } from "express";
+﻿import { Router } from "express";
 import { userRouter } from "../modules/user/user.routes.js";
 import { dashboardRouter } from "../modules/dashboard/dashboard.routes.js";
 import { adminRouter } from "../modules/admin/admin.routes.js";
 import { batchRouter } from "../modules/batch/batch.routes.js";
+import { orderRouter } from "../modules/order/order.routes.js";
 
 export const router = Router();
 
@@ -16,3 +17,5 @@ router.use("/admin", adminRouter);
 // Public harvest batch listing and details.
 router.use("/batches", batchRouter);
 
+// Buyer pre-orders and operator order management.
+router.use("/orders", orderRouter);

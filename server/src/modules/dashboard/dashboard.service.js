@@ -1,4 +1,4 @@
-import { db } from "../../config/db.js";
+﻿import { db } from "../../config/db.js";
 import { ALL_ROLES, ROLES } from "../../constants/roles.js";
 import { userCollection } from "../user/user.model.js";
 
@@ -215,14 +215,20 @@ export const getUserOverview = async (buyerId) => {
           activeOrders: {
             $sum: {
               $cond: [
-                { $in: ["$status", ["Confirmed", "Dispatched"]] },
+                { $in: [{ $ifNull: ["$orderStatus", "$status"] }, ["Pending", "Confirmed", "Dispatched"]] },
                 1,
                 0,
               ],
             },
           },
           totalKg: {
-            $sum: { $ifNull: ["$quantityKg", { $ifNull: ["$kg", 0] }] },
+            $sum: {
+              $cond: [
+                { $in: [{ $ifNull: ["$orderStatus", "$status"] }, ["Cancelled", "Failed"]] },
+                0,
+                { $ifNull: ["$kg", { $ifNull: ["$quantityKg", 0] }] },
+              ],
+            },
           },
         },
       },
