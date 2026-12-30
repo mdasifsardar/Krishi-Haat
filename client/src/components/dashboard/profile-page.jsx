@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Camera, Check, LoaderCircle, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { uploadImage } from "@/lib/actions/upload";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,9 +22,9 @@ const profileFields = [
   },
   {
     name: "image",
-    label: "Photo URL",
+    label: "Photo URL (optional)",
     autoComplete: "url",
-    placeholder: "https://...",
+    placeholder: "Uploaded to imgbb or paste a https://... link",
   },
   {
     name: "phone",
@@ -69,6 +70,8 @@ function ProfileEditor({ user, refetch }) {
   });
 
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState("");
 
   // Keep the user's unsaved edits local until Better Auth confirms the update.
   const updateField = (event) =>
@@ -77,24 +80,49 @@ function ProfileEditor({ user, refetch }) {
       [event.target.name]: event.target.value,
     }));
 
-  // Read a selected image file and store it as a preview/data URL.
-  const handlePhotoUpload = (event) => {
+  // Upload the chosen photo to imgbb and store its hosted URL in the form.
+  const handlePhotoUpload = async (event) => {
     const file = event.target.files?.[0];
-    if (!file) return;
+    event.target.value = "";
+    if (!file || isUploading) return;
+
     if (!file.type.startsWith("image/")) {
-      toast.error("Please select an image file.");
+      toast.error("Please select an image file (JPG, PNG, WebP, etc.).");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setForm((current) => ({ ...current, image: String(reader.result || "") }));
-    };
-    reader.readAsDataURL(file);
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image must be smaller than 5 MB.");
+      return;
+    }
+
+    const localPreview = URL.createObjectURL(file);
+    setPreviewUrl(localPreview);
+    setIsUploading(true);
+
+    try {
+      const url = await uploadImage(file);
+      if (!url) throw new Error("Image upload failed. Please try again.");
+      setForm((current) => ({ ...current, image: url }));
+      toast.success("Photo uploaded. Click Save profile to apply.");
+    } catch (error) {
+      toast.error(error?.message || "Photo upload failed. Please try again.");
+    } finally {
+      URL.revokeObjectURL(localPreview);
+      setPreviewUrl("");
+      setIsUploading(false);
+    }
   };
 
   // Save profile details and refresh the session so shared headers use the new values.
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSaving || isUploading) return;
+
+    if (!form.name.trim()) {
+      toast.error("Full name is required.");
+      return;
+    }
+
     setIsSaving(true);
 
     try {
@@ -113,6 +141,7 @@ function ProfileEditor({ user, refetch }) {
       }
 
       await refetch();
+      setPreviewUrl("");
       toast.success("Your profile has been updated.");
     } catch (error) {
       toast.error(error?.message || "Unable to save your profile.");
@@ -142,10 +171,10 @@ function ProfileEditor({ user, refetch }) {
         className="overflow-hidden rounded-3xl border border-[#E2E8DF] bg-white shadow-[0_4px_20px_rgba(36,91,58,0.035)]"
       >
         <div className="flex flex-col gap-4 border-b border-[#E9EDE7] p-5 sm:flex-row sm:items-center sm:p-7">
-          <Avatar className="size-16 border-2 border-[#E2E8DF]">
-            {form.image ? (
+          <Avatar className="size-16 shrink-0 border-2 border-[#E2E8DF]">
+            {(previewUrl || form.image) ? (
               <AvatarImage
-                src={form.image}
+                src={previewUrl || form.image}
                 alt={form.name || "Profile photo"}
               />
             ) : null}
@@ -163,27 +192,40 @@ function ProfileEditor({ user, refetch }) {
           <div className="min-w-0 flex-1">
             <p className="font-semibold text-[#26332B]">Profile photo</p>
             <p className="mt-1 text-xs text-[#879289]">
-              Upload a photo or paste a public image URL.
+              Upload a JPG, PNG or WebP (max 5 MB) via imgbb, or paste a public image URL.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Label
                 htmlFor="profile-photo"
-                className="inline-flex h-10 cursor-pointer items-center rounded-full border border-[#DCE4D8] bg-white px-4 text-sm font-medium text-[#354239] hover:bg-[#F5F7F2]"
+                className={`inline-flex h-10 items-center gap-2 rounded-full border border-[#DCE4D8] bg-white px-4 text-sm font-medium text-[#354239] hover:bg-[#F5F7F2] ${
+                  isUploading || isSaving
+                    ? "cursor-not-allowed opacity-60"
+                    : "cursor-pointer"
+                }`}
               >
-                Upload photo
+                {isUploading ? (
+                  <>
+                    <LoaderCircle size={15} className="animate-spin" />
+                    Uploading...
+                  </>
+                ) : (
+                  "Upload photo"
+                )}
               </Label>
               <input
                 id="profile-photo"
                 type="file"
                 accept="image/*"
                 onChange={handlePhotoUpload}
+                disabled={isUploading || isSaving}
                 className="sr-only"
               />
               {form.image ? (
                 <button
                   type="button"
+                  disabled={isUploading || isSaving}
                   onClick={() => setForm((current) => ({ ...current, image: "" }))}
-                  className="cursor-pointer text-sm text-[#B84036] hover:underline"
+                  className="cursor-pointer text-sm text-[#B84036] hover:underline disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Remove photo
                 </button>
@@ -275,13 +317,18 @@ function ProfileEditor({ user, refetch }) {
 
           <Button
             type="submit"
-            disabled={isSaving}
-            className="h-11 rounded-full bg-[#245B3A] px-6 text-white hover:bg-[#19482d]"
+            disabled={isSaving || isUploading}
+            className="h-11 cursor-pointer rounded-full bg-[#245B3A] px-6 text-white hover:bg-[#19482d]"
           >
             {isSaving ? (
               <>
                 <LoaderCircle size={16} className="animate-spin" />
                 Saving...
+              </>
+            ) : isUploading ? (
+              <>
+                <LoaderCircle size={16} className="animate-spin" />
+                Uploading photo...
               </>
             ) : (
               "Save profile"
