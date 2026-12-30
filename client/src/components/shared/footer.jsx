@@ -1,9 +1,13 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Leaf, Mail, MapPin, Phone, Sprout, Truck, ShieldCheck } from "lucide-react";
 
 const quickLinks = [
   { label: "Home", href: "/" },
   { label: "All Harvest Batches", href: "/batches" },
+  { label: "AI Assistant", href: "/ai-assistant" },
   { label: "About KrishiHaat", href: "/about" },
 ];
 
@@ -14,6 +18,11 @@ const accountLinks = [
 ];
 
 export default function Footer() {
+  const pathname = usePathname();
+
+  // Dashboard pages use their own full-height workspace without the public footer.
+  if (pathname?.startsWith("/dashboard")) return null;
+
   return (
     <footer className="mt-auto border-t border-[#DCE4D8] bg-[#1F3D2B] text-[#E7F0E4]">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">

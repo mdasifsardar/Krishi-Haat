@@ -7,10 +7,9 @@ out/
 build/
 dist/
 
-# Environment files (keep examples)
+# Environment files
 .env
 .env.*
-!.env.example
 
 # Logs and local tooling
 *.log

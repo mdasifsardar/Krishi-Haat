@@ -30,6 +30,7 @@ Demo operator owns six seeded open harvest batches across Rajshahi, Bogura, Dina
 - About page explaining the platform, roles, and workflow
 - All harvest batches page with server-side search, category filter, district filter, sorting (newest, price, harvest date), and pagination
 - Harvest batch detail page with stock, price, harvest date, delivery charge, and pre-order dialog
+- AI Assistant page (`/ai-assistant`) powered by Google Gemini, grounded in live open batch prices/stock, with Pre-order guide, Crop & harvest advice, and Storage & recipes modes, English/Bangla replies, clickable batch cards, saved chat history, and clear chat
 - Custom 404 page, loading skeletons, empty states, and Sonner toast feedback
 
 ### Authentication & Authorization
@@ -63,7 +64,7 @@ Demo operator owns six seeded open harvest batches across Rajshahi, Bogura, Dina
 ### Payments (Stripe)
 - Stripe Checkout in BDT with server-side amount validation
 - Payment and order records updated through the Express payment module
-- Stripe webhook (`/api/v1/payments/webhook`) with signature verification for `checkout.session.completed`, `checkout.session.expired`, and async payment events
+- Payment verification after returning from Stripe Checkout
 - Success page (`/success` and `/payment/success`), cancelled page (`/payment/cancel`), and failed page (`/payment/fail`)
 - Pending checkout sessions are expired before a new attempt is created for the same order
 - Paid order cancellation/batch cancellation marks payment as **Refund Pending**
@@ -75,6 +76,7 @@ Demo operator owns six seeded open harvest batches across Rajshahi, Bogura, Dina
 - **Auth:** Better Auth with MongoDB adapter
 - **Database:** MongoDB Atlas / local MongoDB (`krishi-haat` database)
 - **Payments:** Stripe Checkout (test mode supported)
+- **AI:** Google Gemini (`generateContent` REST API called from Express with `GEMINI_API_KEY`, default model `gemini-3.5-flash-lite`)
 
 ## Project Structure
 
@@ -84,14 +86,12 @@ Krishi-Haat/
 │   ├── scripts/seed.mjs            # Demo account, crop, and batch seed script
 │   ├── src/app/                    # Next.js App Router pages and API routes
 │   ├── src/components/             # Auth, dashboard, marketplace, shared, UI components
-│   ├── src/lib/                    # Better Auth config, API helper, server actions
-│   └── .env.example
+│   └── src/lib/                    # Better Auth config, API helper, server actions
 ├── server/
-│   ├── src/app.js                  # Express app, CORS, Stripe raw webhook route
+│   ├── src/app.js                  # Express app and CORS middleware
 │   ├── src/config/db.js            # MongoDB connection
 │   ├── src/middleware/             # Cookie session auth and role guards
-│   ├── src/modules/                # admin, batch, dashboard, order, payment, user
-│   └── .env.example
+│   └── src/modules/                # admin, ai, batch, dashboard, order, payment, user
 └── README.md
 ```
 
@@ -111,12 +111,7 @@ cd ../client && npm install
 
 ### 2. Environment variables
 
-Copy the example files and fill in your values:
-
-```bash
-cp server/.env.example server/.env
-cp client/.env.example client/.env
-```
+Create the `.env` files and fill in your values:
 
 **server/.env**
 
@@ -126,7 +121,8 @@ CLIENT_ORIGIN=http://localhost:3000
 DB_URL=your-mongodb-connection-string
 BETTER_AUTH_SECRET=your-long-random-secret
 STRIPE_SECRET_KEY=sk_test_...
-STRIPE_WEBHOOK_SECRET=whsec_...
+GEMINI_API_KEY=your-gemini-api-key
+GEMINI_AI_MODEL=gemini-3.5-flash-lite
 ```
 
 **client/.env** (or `.env.local`)
@@ -160,16 +156,6 @@ cd client
 npm run dev      # http://localhost:3000
 ```
 
-### 5. Stripe webhook (local testing)
-
-Install the Stripe CLI and forward events to the Express API:
-
-```bash
-stripe listen --forward-to localhost:5000/api/v1/payments/webhook
-```
-
-Copy the `whsec_...` signing secret printed by the CLI into `STRIPE_WEBHOOK_SECRET` in `server/.env`, then restart the server. Use Stripe test card `4242 4242 4242 4242` with any future expiry and CVC during checkout.
-
 ## API Overview (Express `/api/v1`)
 
 | Method | Endpoint | Access | Purpose |
@@ -185,9 +171,11 @@ Copy the `whsec_...` signing secret printed by the CLI into `STRIPE_WEBHOOK_SECR
 | PATCH | `/orders/:orderId/status` | Operator | Confirm/dispatch/deliver/cancel |
 | GET | `/payments/my` | Buyer | Own payment records |
 | GET | `/payments` | Admin | All payment records |
+| POST | `/ai/chat` | Public (rate-limited) | Ask the AI assistant (grounded in live open batches) |
+| GET | `/ai/history/:chatId` | Public | Saved chat messages for a chat ID |
+| DELETE | `/ai/history/:chatId` | Public | Clear saved chat messages for a chat ID |
 | POST | `/payments/checkout-session` | Buyer | Create Stripe Checkout session |
 | POST | `/payments/confirm` | Buyer | Verify own Stripe session |
-| POST | `/payments/webhook` | Stripe signature | Process Stripe webhook events |
 | GET | `/dashboard/user/overview` | Buyer | Buyer stats |
 | GET | `/dashboard/operator/overview` | Operator | Operator stats + total revenue |
 | GET | `/dashboard/admin/overview` | Admin | Admin stats + revenue chart |
@@ -213,8 +201,7 @@ Copy the `whsec_...` signing secret printed by the CLI into `STRIPE_WEBHOOK_SECR
 ## Deployment Notes
 
 - **Client (Vercel):** set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (production client URL), `DB_URL`, `NEXT_PUBLIC_API_URL` (production API URL ending in `/api/v1`), and `NEXT_PUBLIC_IMGBB_API_KEY`.
-- **Server (Render/Railway):** set `PORT`, `CLIENT_ORIGIN` (production client URL), `DB_URL`, `BETTER_AUTH_SECRET` (same as client), `STRIPE_SECRET_KEY`, and `STRIPE_WEBHOOK_SECRET`.
-- Configure the Stripe webhook endpoint in the Stripe Dashboard as `https://<server-domain>/api/v1/payments/webhook` and subscribe to `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, and `checkout.session.async_payment_failed`.
+- **Server (Render/Railway):** set `PORT`, `CLIENT_ORIGIN` (production client URL), `DB_URL`, `BETTER_AUTH_SECRET` (same as client), `STRIPE_SECRET_KEY`, `GEMINI_API_KEY`, and `GEMINI_AI_MODEL`.
 - Update the Live Links section of this README with the deployed URLs.
 
 ## Commit Summary

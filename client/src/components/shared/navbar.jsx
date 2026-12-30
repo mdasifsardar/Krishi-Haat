@@ -64,7 +64,7 @@ function NavLinks({ links, pathname, onNavigate, mobile = false, groupId = "desk
   );
 }
 
-export default function Navbar({ user = null, onLogout, showAI = false }) {
+export default function Navbar({ user = null, onLogout, showAI = true }) {
   // Read the current route so the matching public link can be highlighted.
   const pathname = usePathname();
   const router = useRouter();
@@ -93,7 +93,7 @@ export default function Navbar({ user = null, onLogout, showAI = false }) {
     }
   };
 
-  // Only show the assistant link when its page is available in the app.
+  // Show the AI Assistant link between Harvest Batches and About.
   const links = showAI
     ? [
         ...publicLinks.slice(0, 2),
