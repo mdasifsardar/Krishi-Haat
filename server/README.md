@@ -8,20 +8,10 @@ See the [root README](../README.md) for full project setup, API endpoints, deplo
 
 1. Open a terminal in the `server` folder.
 2. Install dependencies with `npm install`.
-3. Copy `.env.example` to `.env` and fill in `PORT`, `CLIENT_ORIGIN`, `DB_URL`, `BETTER_AUTH_SECRET`, `STRIPE_SECRET_KEY`, and `STRIPE_WEBHOOK_SECRET`.
+3. Create a `.env` file with `PORT`, `CLIENT_ORIGIN`, `DB_URL`, `BETTER_AUTH_SECRET`, and `STRIPE_SECRET_KEY`.
 4. Start the API with `npm run dev`.
 
 The API starts on port `5000` by default. Open `http://localhost:5000/` to check that it is running.
-
-## Stripe Webhook
-
-Local testing:
-
-```bash
-stripe listen --forward-to localhost:5000/api/v1/payments/webhook
-```
-
-Put the printed `whsec_...` secret into `STRIPE_WEBHOOK_SECRET` and restart the server. In production configure the same endpoint in the Stripe Dashboard.
 
 ## Structure
 

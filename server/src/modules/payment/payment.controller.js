@@ -1,7 +1,6 @@
 import {
   confirmCheckoutSession,
   createCheckoutSession,
-  handleStripeWebhook,
   listAllPayments,
   listMyPayments,
 } from "./payment.service.js";
@@ -55,22 +54,6 @@ export const postConfirmSession = async (req, res) => {
     return res.status(error.status || 500).json({
       success: false,
       message: error.message || "Could not verify payment.",
-    });
-  }
-};
-
-// Stripe calls this endpoint directly with a signed raw JSON body.
-export const postStripeWebhook = async (req, res) => {
-  try {
-    const result = await handleStripeWebhook(
-      req.body,
-      req.headers["stripe-signature"],
-    );
-    return res.status(200).json(result);
-  } catch (error) {
-    return res.status(error.status || 500).json({
-      success: false,
-      message: error.message || "Could not process Stripe webhook.",
     });
   }
 };
