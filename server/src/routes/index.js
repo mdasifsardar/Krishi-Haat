@@ -4,6 +4,7 @@ import { dashboardRouter } from "../modules/dashboard/dashboard.routes.js";
 import { adminRouter } from "../modules/admin/admin.routes.js";
 import { batchRouter } from "../modules/batch/batch.routes.js";
 import { orderRouter } from "../modules/order/order.routes.js";
+import { paymentRouter } from "../modules/payment/payment.routes.js";
 
 export const router = Router();
 
@@ -19,3 +20,6 @@ router.use("/batches", batchRouter);
 
 // Buyer pre-orders and operator order management.
 router.use("/orders", orderRouter);
+
+// Buyer payments and admin transactions.
+router.use("/payments", paymentRouter);
