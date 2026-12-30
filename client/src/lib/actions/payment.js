@@ -1,25 +1,41 @@
-// Stripe payment actions — structure only, logic will be added next.
+import { apiRequest } from "@/lib/api";
 
-// Start a Stripe Checkout session for an unpaid order and return its URL.
-export const createCheckoutSession = async () => {
-  // TODO: POST /payments/checkout with { orderId } and return the checkout URL.
-  return { url: null };
+// Create a Stripe Checkout session for an order and get its Stripe URL (Next.js route).
+export const createCheckoutSession = async (orderId) => {
+  const response = await fetch("/api/checkout_sessions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ orderId }),
+  });
+
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result.message || "Could not start Stripe checkout.");
+  }
+  return result;
 };
 
-// Confirm a Stripe Checkout session after redirecting back from Stripe.
-export const confirmPaymentSession = async () => {
-  // TODO: GET /payments/confirm/:sessionId and return the updated payment.
-  return { payment: null };
+// Check a Stripe session after returning from Stripe Checkout (Next.js route).
+export const confirmPaymentSession = async (sessionId) => {
+  const response = await fetch(`/api/checkout_sessions/${sessionId}`);
+
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result.message || "Could not verify payment.");
+  }
+  return result;
 };
 
-// Get payment history for the signed-in buyer.
+// Load the signed-in buyer's payment records (Express route).
 export const getMyPayments = async () => {
-  // TODO: GET /payments/my and return the buyer's payment list.
-  return { payments: [] };
+  return apiRequest("/payments/my", {
+    errorMessage: "Could not load your payments.",
+  });
 };
 
-// Get all payments for the admin transactions page.
+// Load all payment records for admin (Express route).
 export const getAdminPayments = async () => {
-  // TODO: GET /payments and return all payment records.
-  return { payments: [] };
+  return apiRequest("/payments", {
+    errorMessage: "Could not load transactions.",
+  });
 };

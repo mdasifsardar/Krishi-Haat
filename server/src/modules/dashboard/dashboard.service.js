@@ -181,6 +181,30 @@ export const getOperatorOverview = async (authUser) => {
 
   const rows = await db.collection("batches").aggregate(pipeline).toArray();
 
+  // Revenue comes from paid, non-cancelled orders placed on this operator's batches.
+  const revenueRows = await db
+    .collection("orders")
+    .aggregate([
+      {
+        $match: {
+          $and: [
+            ownerFilter,
+            { paymentStatus: "Paid" },
+            { orderStatus: { $ne: "Cancelled" } },
+          ],
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          totalRevenue: { $sum: { $ifNull: ["$amount", 0] } },
+          paidOrders: { $sum: 1 },
+        },
+      },
+    ])
+    .toArray();
+  const revenue = revenueRows[0] || {};
+
   // Return zeros when this operator has not posted any batches yet.
   const totals = rows[0] || {};
 
@@ -192,6 +216,8 @@ export const getOperatorOverview = async (authUser) => {
     cancelledBatches: totals.cancelledBatches || 0,
     totalKg: totals.totalKg || 0,
     soldKg: totals.soldKg || 0,
+    totalRevenue: revenue.totalRevenue || 0,
+    paidOrders: revenue.paidOrders || 0,
   };
 };
 
@@ -238,7 +264,7 @@ export const getUserOverview = async (buyerId) => {
   const [paymentTotals] = await db
     .collection("payments")
     .aggregate([
-      { $match: { buyerId: idFilter } },
+      { $match: { buyerId: idFilter, status: "Paid" } },
       {
         $group: {
           _id: null,

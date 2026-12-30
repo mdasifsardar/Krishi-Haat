@@ -1,15 +1,27 @@
 # KrishiHaat Server
 
-Express API using JavaScript ES modules and the native MongoDB driver.
+Express API using JavaScript ES modules, the native MongoDB driver, Better Auth cookie verification, and Stripe Checkout.
+
+See the [root README](../README.md) for full project setup, API endpoints, deployment notes, and demo credentials.
 
 ## Setup
 
 1. Open a terminal in the `server` folder.
 2. Install dependencies with `npm install`.
-3. Create a `.env` file with `DB_URL`, `BETTER_AUTH_SECRET`, and `CLIENT_ORIGIN`.
+3. Copy `.env.example` to `.env` and fill in `PORT`, `CLIENT_ORIGIN`, `DB_URL`, `BETTER_AUTH_SECRET`, `STRIPE_SECRET_KEY`, and `STRIPE_WEBHOOK_SECRET`.
 4. Start the API with `npm run dev`.
 
 The API starts on port `5000` by default. Open `http://localhost:5000/` to check that it is running.
+
+## Stripe Webhook
+
+Local testing:
+
+```bash
+stripe listen --forward-to localhost:5000/api/v1/payments/webhook
+```
+
+Put the printed `whsec_...` secret into `STRIPE_WEBHOOK_SECRET` and restart the server. In production configure the same endpoint in the Stripe Dashboard.
 
 ## Structure
 

@@ -2,6 +2,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import MotionProvider from "@/components/motion/motion-provider";
 import LenisProvider from "@/components/shared/lenis-provider";
 import Navbar from "@/components/shared/navbar";
+import Footer from "@/components/shared/footer";
 import { Toaster } from "@/components/ui/sonner";
 import "lenis/dist/lenis.css";
 import "./globals.css";
@@ -32,6 +33,7 @@ export default function RootLayout({ children }) {
           <MotionProvider>
             <Navbar />
             <div className="w-full flex-1">{children}</div>
+            <Footer />
           </MotionProvider>
         </LenisProvider>
         {/* Keep Better Auth feedback available across all app routes. */}

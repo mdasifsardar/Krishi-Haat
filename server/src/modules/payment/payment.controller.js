@@ -1,14 +1,41 @@
 import {
-  confirmPaymentSession,
+  confirmCheckoutSession,
   createCheckoutSession,
+  handleStripeWebhook,
   listAllPayments,
   listMyPayments,
 } from "./payment.service.js";
 
-export const postCheckout = async (req, res) => {
+export const getMyPayments = async (req, res) => {
   try {
-    const result = await createCheckoutSession(req.authUser, req.body);
-    return res.status(201).json({ success: true, ...result });
+    const payments = await listMyPayments(req.authUser);
+    return res.status(200).json({ success: true, payments });
+  } catch (error) {
+    return res
+      .status(error.status || 500)
+      .json({ success: false, message: error.message || "Could not load payments." });
+  }
+};
+
+export const getAllPayments = async (req, res) => {
+  try {
+    const payments = await listAllPayments();
+    return res.status(200).json({ success: true, payments });
+  } catch (error) {
+    return res
+      .status(error.status || 500)
+      .json({ success: false, message: error.message || "Could not load payments." });
+  }
+};
+
+export const postCheckoutSession = async (req, res) => {
+  try {
+    const result = await createCheckoutSession(
+      req.authUser,
+      req.body?.orderId,
+      req.headers.origin,
+    );
+    return res.status(200).json({ success: true, ...result });
   } catch (error) {
     return res.status(error.status || 500).json({
       success: false,
@@ -17,41 +44,33 @@ export const postCheckout = async (req, res) => {
   }
 };
 
-export const getConfirmCheckout = async (req, res) => {
+export const postConfirmSession = async (req, res) => {
   try {
-    const payment = await confirmPaymentSession(
+    const result = await confirmCheckoutSession(
       req.authUser,
-      req.params.sessionId,
+      req.body?.sessionId,
     );
-    return res.status(200).json({ success: true, payment });
+    return res.status(200).json({ success: true, ...result });
   } catch (error) {
     return res.status(error.status || 500).json({
       success: false,
-      message: error.message || "Could not confirm payment.",
+      message: error.message || "Could not verify payment.",
     });
   }
 };
 
-export const getMyPayments = async (req, res) => {
+// Stripe calls this endpoint directly with a signed raw JSON body.
+export const postStripeWebhook = async (req, res) => {
   try {
-    const payments = await listMyPayments(req.authUser);
-    return res.status(200).json({ success: true, payments });
+    const result = await handleStripeWebhook(
+      req.body,
+      req.headers["stripe-signature"],
+    );
+    return res.status(200).json(result);
   } catch (error) {
     return res.status(error.status || 500).json({
       success: false,
-      message: error.message || "Could not load your payments.",
-    });
-  }
-};
-
-export const getAllPayments = async (req, res) => {
-  try {
-    const payments = await listAllPayments(req.authUser);
-    return res.status(200).json({ success: true, payments });
-  } catch (error) {
-    return res.status(error.status || 500).json({
-      success: false,
-      message: error.message || "Could not load payments.",
+      message: error.message || "Could not process Stripe webhook.",
     });
   }
 };

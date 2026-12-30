@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import {
   AlertCircle,
   ArrowRight,
+  CircleDollarSign,
   Package,
   PackageCheck,
   Scale,
@@ -16,7 +17,7 @@ import { authClient } from "@/lib/auth-client";
 import { getOperatorOverview } from "@/lib/actions/operator";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PageHeading } from "../admin/shared";
+import { formatTaka, PageHeading } from "../admin/shared";
 import BatchCard from "./batch-card";
 
 const formatCount = (value) => Number(value || 0).toLocaleString("en-BD");
@@ -49,6 +50,7 @@ export default function OperatorOverviewPage() {
   }, []);
 
   const overviewStats = [
+    { key: "totalRevenue", label: "Total revenue", value: overview?.totalRevenue, icon: CircleDollarSign, formatter: formatTaka },
     { key: "totalBatches", label: "Total batches", value: overview?.totalBatches, icon: PackageCheck },
     { key: "openBatches", label: "Open batches", value: overview?.openBatches, icon: Sprout },
     { key: "soldKg", label: "Total kg sold", value: overview?.soldKg, icon: Scale, suffix: "kg" },
@@ -105,13 +107,13 @@ export default function OperatorOverviewPage() {
         ) : null}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {overviewStats.map(({ key, label, value, icon, suffix }, index) => (
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {overviewStats.map(({ key, label, value, icon, suffix, formatter }, index) => (
           <BatchCard
             key={key}
             index={index}
             label={label}
-            value={formatCount(value)}
+            value={(formatter || formatCount)(value)}
             isLoading={isLoading || value === undefined}
             icon={icon}
             suffix={suffix}

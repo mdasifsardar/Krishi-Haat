@@ -1,12 +1,15 @@
 # KrishiHaat Client
 
-Next.js App Router frontend using JavaScript, shadcn UI components, and Better Auth.
+Next.js App Router frontend using JavaScript, shadcn UI components, Framer Motion, and Better Auth.
+
+See the [root README](../README.md) for full setup, environment variables, demo credentials, Stripe webhook setup, and deployment notes.
 
 ## Start the client
 
 1. Run `npm install`.
-2. Set the client environment variables in `.env.local`.
-3. Run `npm run dev` and open `http://localhost:3000`.
+2. Copy `.env.example` to `.env` (or `.env.local`) and fill in the values.
+3. Optional demo data: run `npm run seed`.
+4. Run `npm run dev` and open `http://localhost:3000`.
 
 ## Where to find code
 

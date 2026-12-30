@@ -97,22 +97,30 @@ export default function UserCheckoutPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    let active = true;
-    getMyOrders()
-      .then((result) => {
-        if (!active) return;
-        setOrders(result.orders || []);
-        setError("");
-      })
-      .catch((fetchError) => {
-        if (!active) return;
-        setError(fetchError.message || "Could not load this order.");
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
+    let ignore = false;
+
+    async function loadOrders() {
+      try {
+        const result = await getMyOrders();
+        if (!ignore) {
+          setOrders(result.orders || []);
+          setError("");
+        }
+      } catch (fetchError) {
+        if (!ignore) {
+          setError(fetchError.message || "Could not load this order.");
+        }
+      } finally {
+        if (!ignore) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadOrders();
+
     return () => {
-      active = false;
+      ignore = true;
     };
   }, [reloadKey]);
 
@@ -127,16 +135,13 @@ export default function UserCheckoutPage() {
     : null;
 
   const handlePay = async () => {
-    if (!order || !isPayableOrder(order) || isPaying) return;
+    if (!order || isPaying) return;
+
     setIsPaying(true);
     try {
+      // Ask our Next.js API for a Stripe Checkout URL, then go to Stripe.
       const result = await createCheckoutSession(order._id);
-      if (result?.url) {
-        window.location.assign(result.url);
-        return;
-      }
-      toast.info("Stripe checkout is not connected yet. Payment setup is coming next.");
-      setIsPaying(false);
+      window.location.assign(result.url);
     } catch (payError) {
       toast.error(payError.message || "Could not start Stripe checkout.");
       setIsPaying(false);

@@ -1,6 +1,7 @@
 import cors from "cors";
 import express from "express";
 import { router } from "./routes/index.js";
+import { postStripeWebhook } from "./modules/payment/payment.controller.js";
 
 const app = express();
 
@@ -10,6 +11,14 @@ app.use(
     credentials: true,
   }),
 );
+
+// Stripe needs the untouched raw body to verify its webhook signature.
+app.post(
+  "/api/v1/payments/webhook",
+  express.raw({ type: "application/json" }),
+  postStripeWebhook,
+);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

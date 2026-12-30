@@ -14,8 +14,8 @@ export const userRouter = Router();
 // PATCH /api/v1/users/profile updates the signed-in user's profile.
 userRouter.patch("/profile", authenticate, updateProfile);
 
-// GET /api/v1/users returns the user list for any signed-in account.
-userRouter.get("/", authenticate, getAdminUsers);
+// GET /api/v1/users returns the user list for administrators only.
+userRouter.get("/", authenticate, verifyAdmin, getAdminUsers);
 
 // PATCH /api/v1/users/:userId/verification changes an operator's status.
 userRouter.patch(

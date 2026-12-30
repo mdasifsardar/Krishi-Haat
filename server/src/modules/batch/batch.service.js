@@ -9,6 +9,13 @@ const forbidden = (message) => Object.assign(new Error(message), { status: 403 }
 // Accept a valid ObjectId string; return null for invalid ids so callers can 404.
 const toId = (id) => (/^[a-f\d]{24}$/i.test(String(id)) ? new ObjectId(id) : null);
 
+// Compare harvest dates against the start of today in the server's local timezone.
+const startOfToday = () => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return today;
+};
+
 // Turn URL sort values into a MongoDB sort document.
 const buildSort = (sort) => {
   if (sort === "price-asc") return { pricePerKg: 1, createdAt: -1 };
@@ -88,6 +95,9 @@ const validateBatchValues = (values = {}) => {
     throw badRequest("Title, district, and description are required.");
   }
   if (Number.isNaN(harvestDate.getTime())) throw badRequest("Harvest date is invalid.");
+  if (harvestDate < startOfToday()) {
+    throw badRequest("Harvest date cannot be in the past.");
+  }
   if (
     !(totalKg > 0) ||
     !(pricePerKg > 0) ||
@@ -95,6 +105,9 @@ const validateBatchValues = (values = {}) => {
     !(deliveryCharge >= 0)
   ) {
     throw badRequest("Enter valid quantities and prices.");
+  }
+  if (!Number.isInteger(totalKg) || !Number.isInteger(minOrderKg)) {
+    throw badRequest("Total kg and minimum order must be whole numbers.");
   }
   if (minOrderKg > totalKg) {
     throw badRequest("Minimum order cannot exceed total kg.");
@@ -157,6 +170,53 @@ export const createBatch = async (authUser, values = {}) => {
   return { ...batch, _id: result.insertedId };
 };
 
+// Cancel active orders when their batch is cancelled and flag paid orders for refund.
+const cancelOrdersForBatch = async (batch) => {
+  const activeStatuses = ["Pending", "Confirmed", "Dispatched"];
+  const batchIds = [batch._id, String(batch._id)];
+  const activeOrders = await db
+    .collection("orders")
+    .find({
+      batchId: { $in: batchIds },
+      orderStatus: { $in: activeStatuses },
+    })
+    .toArray();
+
+  if (!activeOrders.length) return;
+
+  const now = new Date();
+  for (const order of activeOrders) {
+    const wasPaid = order.paymentStatus === "Paid";
+    await db.collection("orders").updateOne(
+      { _id: order._id, orderStatus: { $in: activeStatuses } },
+      {
+        $set: {
+          orderStatus: "Cancelled",
+          cancelledBy: "operator",
+          cancelledReason: "Harvest batch cancelled",
+          cancelledAt: now,
+          updatedAt: now,
+          stockRestored: true,
+          ...(wasPaid ? { paymentStatus: "Refund Pending" } : {}),
+        },
+      },
+    );
+
+    if (wasPaid) {
+      await db.collection("payments").updateMany(
+        { orderId: order._id, status: "Paid" },
+        {
+          $set: {
+            status: "Refund Pending",
+            refundPendingAt: now,
+            updatedAt: now,
+          },
+        },
+      );
+    }
+  }
+};
+
 // Edit an open batch or move it through dispatch / delivered / cancel.
 export const updateBatch = async (authUser, batchId, values = {}) => {
   const batch = await getOwnedBatch(authUser, batchId);
@@ -172,14 +232,16 @@ export const updateBatch = async (authUser, batchId, values = {}) => {
     if (batch.status !== transition.from) {
       throw badRequest(`Only ${transition.from} batches can be ${values.action}ed.`);
     }
-    if (values.action === "cancel" && (await hasOrders(batch))) {
-      throw badRequest("Cannot cancel a batch with existing orders.");
-    }
     const updated = await batchCollection.findOneAndUpdate(
       { _id: batch._id },
       { $set: { status: transition.to, updatedAt: new Date() } },
       { returnDocument: "after" },
     );
+
+    if (values.action === "cancel" && updated) {
+      await cancelOrdersForBatch(updated);
+    }
+
     return updated;
   }
 

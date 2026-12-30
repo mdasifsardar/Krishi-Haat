@@ -1,10 +1,17 @@
 ﻿import { ObjectId } from "mongodb";
 import { batchCollection } from "../batch/batch.model.js";
+import { paymentCollection } from "../payment/payment.model.js";
 import { orderCollection } from "./order.model.js";
 
 const badRequest = (message) => Object.assign(new Error(message), { status: 400 });
 const forbidden = (message) => Object.assign(new Error(message), { status: 403 });
 const notFound = (message) => Object.assign(new Error(message), { status: 404 });
+
+const startOfToday = () => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return today;
+};
 
 const toId = (id) =>
   id instanceof ObjectId
@@ -68,6 +75,9 @@ export const createOrder = async (authUser, values = {}) => {
 
   const kg = Number(values.kg);
   if (!(kg > 0) || !Number.isFinite(kg)) throw badRequest("Enter a valid order quantity.");
+  if (!Number.isInteger(kg)) {
+    throw badRequest("Order quantity must be a whole number of kilograms.");
+  }
 
   const phone = String(values.phone || authUser.phone || "").trim();
   const district = String(values.district || authUser.district || "").trim();
@@ -81,6 +91,9 @@ export const createOrder = async (authUser, values = {}) => {
   if (!batch) throw notFound("Harvest batch was not found.");
   if (batch.status !== "open") {
     throw badRequest("This harvest batch is not open for pre-orders.");
+  }
+  if (batch.harvestDate && new Date(batch.harvestDate) < startOfToday()) {
+    throw badRequest("Pre-orders are closed because this harvest date has passed.");
   }
   if (kg < Number(batch.minOrderKg || 0)) {
     throw badRequest(`Minimum order for this batch is ${batch.minOrderKg} kg.`);
@@ -197,14 +210,13 @@ export const updateOrderStatus = async (authUser, orderId, action) => {
     throw forbidden("You can only manage orders for your own batches.");
   }
 
-  if (transition.to === ORDER_STATUS.CANCELLED && order.paymentStatus === PAYMENT_STATUS.PAID) {
-    throw badRequest("Paid orders cannot be cancelled until refunds are enabled.");
-  }
-
-  const patch = { orderStatus: transition.to, updatedAt: new Date() };
+  const now = new Date();
+  const isPaid = order.paymentStatus === PAYMENT_STATUS.PAID;
+  const patch = { orderStatus: transition.to, updatedAt: now };
   if (transition.to === ORDER_STATUS.CANCELLED) {
     patch.cancelledBy = "operator";
-    patch.cancelledAt = new Date();
+    patch.cancelledAt = now;
+    if (isPaid) patch.paymentStatus = "Refund Pending";
   }
 
   const updated = await orderCollection.findOneAndUpdate(
@@ -220,6 +232,18 @@ export const updateOrderStatus = async (authUser, orderId, action) => {
   }
 
   if (transition.to === ORDER_STATUS.CANCELLED) {
+    if (isPaid) {
+      await paymentCollection.updateMany(
+        { orderId: objectId, status: "Paid" },
+        {
+          $set: {
+            status: "Refund Pending",
+            refundPendingAt: now,
+            updatedAt: now,
+          },
+        },
+      );
+    }
     await restoreStock(objectId);
   }
 

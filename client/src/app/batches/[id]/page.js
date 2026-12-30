@@ -93,6 +93,10 @@ export default function BatchDetailPage() {
   const handlePlaceOrder = async (event) => {
     event.preventDefault();
     if (!batch) return;
+    if (!Number.isInteger(kg) || kg <= 0) {
+      toast.error("Enter a whole number of kilograms.");
+      return;
+    }
     if (kg < Number(batch.minOrderKg || 0)) {
       toast.error(`Minimum order is ${batch.minOrderKg} kg.`);
       return;
@@ -254,7 +258,7 @@ export default function BatchDetailPage() {
 
             <div className="space-y-2">
               <Label htmlFor="order-kg">Quantity (kg)</Label>
-              <Input id="order-kg" type="number" min={batch.minOrderKg} max={batch.availableKg} step="0.1" value={form.kg} onChange={(e) => setForm((c) => ({ ...c, kg: e.target.value }))} className="h-11 rounded-xl border-[#DCE4D8]" required />
+              <Input id="order-kg" type="number" min={batch.minOrderKg} max={batch.availableKg} step="1" value={form.kg} onChange={(e) => setForm((c) => ({ ...c, kg: e.target.value }))} className="h-11 rounded-xl border-[#DCE4D8]" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="order-phone">Phone number</Label>
