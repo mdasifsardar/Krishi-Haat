@@ -31,6 +31,8 @@ const canCancelOrder = (order) =>
   ["Pending", "Confirmed"].includes(order.orderStatus) &&
   order.paymentStatus !== "Paid";
 
+const canPayOrder = canCancelOrder;
+
 function MobileOrderSkeletons() {
   return (
     <div className="space-y-3" aria-busy="true" aria-label="Loading orders">
@@ -215,15 +217,31 @@ export default function UserOrdersPage() {
                       <PaymentBadge status={order.paymentStatus} />
                     </div>
                   </div>
-                  {canCancelOrder(order) ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setCancellingOrder(order)}
-                      className="mt-4 h-9 rounded-full border-[#F0D2CE] text-[#B84036] hover:bg-[#FCEDEB]"
-                    >
-                      Cancel order
-                    </Button>
+                  {canPayOrder(order) || canCancelOrder(order) ? (
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {canPayOrder(order) ? (
+                        <Button
+                          type="button"
+                          render={
+                            <Link href={`/dashboard/user/checkout/${order._id}`} />
+                          }
+                          nativeButton={false}
+                          className="h-9 rounded-full bg-[#245B3A] text-white hover:bg-[#19482d]"
+                        >
+                          Pay now
+                        </Button>
+                      ) : null}
+                      {canCancelOrder(order) ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setCancellingOrder(order)}
+                          className="h-9 rounded-full border-[#F0D2CE] text-[#B84036] hover:bg-[#FCEDEB]"
+                        >
+                          Cancel order
+                        </Button>
+                      ) : null}
+                    </div>
                   ) : null}
                 </article>
               ))}
@@ -300,15 +318,31 @@ export default function UserOrdersPage() {
                       <PaymentBadge status={order.paymentStatus} />
                     </td>
                     <td className="px-5 py-4">
-                      {canCancelOrder(order) ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setCancellingOrder(order)}
-                          className="h-9 rounded-full border-[#F0D2CE] px-3 text-[#B84036] hover:bg-[#FCEDEB]"
-                        >
-                          Cancel
-                        </Button>
+                      {canPayOrder(order) || canCancelOrder(order) ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          {canPayOrder(order) ? (
+                            <Button
+                              type="button"
+                              render={
+                                <Link href={`/dashboard/user/checkout/${order._id}`} />
+                              }
+                              nativeButton={false}
+                              className="h-9 rounded-full bg-[#245B3A] px-3 text-white hover:bg-[#19482d]"
+                            >
+                              Pay now
+                            </Button>
+                          ) : null}
+                          {canCancelOrder(order) ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => setCancellingOrder(order)}
+                              className="h-9 rounded-full border-[#F0D2CE] px-3 text-[#B84036] hover:bg-[#FCEDEB]"
+                            >
+                              Cancel
+                            </Button>
+                          ) : null}
+                        </div>
                       ) : (
                         <span className="text-xs text-[#879289]">—</span>
                       )}
