@@ -1,96 +1,101 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createLocalJWKSet, jwtVerify } from "jose";
+import { ObjectId } from "mongodb";
 import { db } from "../config/db.js";
 import { ROLES } from "../constants/roles.js";
 import { userCollection } from "../modules/user/user.model.js";
 
-// Authenticate a request using the Better Auth session cookie.
+// Read the public keys that Better Auth's JWT plugin stores in the shared
+// MongoDB "jwks" collection. These are the same keys served at /api/auth/jwks,
+// so the API never depends on fetching the client URL over HTTP.
+const getJwks = async () => {
+  const rows = await db.collection("jwks").find({}).toArray();
+  if (rows.length === 0) return null;
+
+  const keys = rows.map((row) => {
+    const publicKey =
+      typeof row.publicKey === "string"
+        ? JSON.parse(row.publicKey)
+        : row.publicKey;
+
+    return {
+      ...publicKey,
+      alg: row.alg || publicKey.alg || "EdDSA",
+      kid: String(row._id),
+      use: "sig",
+    };
+  });
+
+  return createLocalJWKSet({ keys });
+};
+
+// Verify the Bearer JWT against Better Auth's JWKS and load the matching user.
 export const authenticate = async (req, res, next) => {
   try {
-    if (!process.env.BETTER_AUTH_SECRET) {
-      return res.status(500).json({
-        success: false,
-        message: "Server is missing BETTER_AUTH_SECRET.",
-      });
-    }
+    const token = String(req.headers.authorization || "")
+      .replace(/^Bearer\s+/i, "")
+      .trim();
 
-    const cookie = (req.headers.cookie || "")
-      .split(";")
-      .map((part) => part.trim())
-      .find((part) => /^(?:__Secure-)?better-auth[.-]session_token=/.test(part));
-
-    if (!cookie) {
+    if (!token) {
       return res.status(401).json({
         success: false,
-        message: "No Better Auth session cookie reached the API.",
+        message: "Authentication token is required.",
       });
     }
 
-    const signedValue = decodeURIComponent(cookie.slice(cookie.indexOf("=") + 1));
-    const separator = signedValue.lastIndexOf(".");
-    if (separator < 1) {
-      return res.status(401).json({
+    const jwks = await getJwks();
+    if (!jwks) {
+      return res.status(503).json({
         success: false,
-        message: "The Better Auth session cookie is invalid.",
+        message: "Authentication keys are not ready. Sign in again to create them.",
       });
     }
 
-    const token = signedValue.slice(0, separator);
-    const providedSignature = Buffer.from(signedValue.slice(separator + 1));
-    const expectedSignature = createHmac("sha256", process.env.BETTER_AUTH_SECRET)
-      .update(token)
-      .digest("base64");
-    const expectedBuffer = Buffer.from(expectedSignature);
+    const { payload } = await jwtVerify(token, jwks);
 
-    if (
-      providedSignature.length !== expectedBuffer.length ||
-      !timingSafeEqual(providedSignature, expectedBuffer)
-    ) {
-      return res.status(401).json({
-        success: false,
-        message: "The Better Auth session signature is invalid.",
-      });
-    }
+    const userId = String(payload.sub || payload.id || "");
+    const filter = /^[a-f\d]{24}$/i.test(userId)
+      ? { _id: new ObjectId(userId) }
+      : { _id: userId };
 
-    const session = await db.collection("session").findOne({
-      token,
-      expiresAt: { $gt: new Date() },
+    const user = await userCollection.findOne(filter, {
+      projection: {
+        role: 1,
+        email: 1,
+        name: 1,
+        image: 1,
+        farmName: 1,
+        isVerified: 1,
+        phone: 1,
+        district: 1,
+        address: 1,
+      },
     });
 
-    if (!session) {
-      return res.status(401).json({
-        success: false,
-        message: "The Better Auth session was not found or has expired.",
-      });
-    }
-
-    const user = await userCollection.findOne(
-      { _id: session.userId },
-      {
-        projection: {
-          role: 1,
-          email: 1,
-          name: 1,
-          farmName: 1,
-          isVerified: 1,
-          phone: 1,
-          district: 1,
-          address: 1,
-        },
-      },
-    );
     if (!user) {
       return res.status(401).json({
         success: false,
-        message: "The session user could not be found.",
+        message: "The token user could not be found.",
       });
     }
 
     req.authUser = user;
     return next();
   } catch (error) {
-    return res.status(500).json({
+    const isJwtError = [
+      "ERR_JWKS_NO_MATCHING_KEY",
+      "ERR_JWT_CLAIM_VALIDATION_FAILED",
+      "ERR_JWT_EXPIRED",
+      "ERR_JWT_INVALID",
+      "ERR_JWS_INVALID",
+      "ERR_JWS_SIGNATURE_VERIFICATION_FAILED",
+      "ERR_JWKS_INVALID",
+    ].includes(error?.code);
+
+    return res.status(isJwtError ? 401 : 500).json({
       success: false,
-      message: error.message || "Could not authenticate the request.",
+      message: isJwtError
+        ? "Authentication token is invalid or has expired."
+        : error.message || "Could not authenticate the request.",
     });
   }
 };
@@ -109,7 +114,7 @@ export const requireRoles = (...allowedRoles) => {
     if (!roles.includes(currentRole)) {
       return res.status(403).json({
         success: false,
-        message: `${roles.join(" or ")} access only.`,
+        message: `${roles.join(" or ")} access only. You are signed in as ${req.authUser?.email || "unknown"} (${currentRole || "no role"}).`,
       });
     }
 

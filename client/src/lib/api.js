@@ -1,24 +1,42 @@
-// Keep the API server address in one place for every request.
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-// Add the version path unless the environment variable already includes it.
-const API_URL = API_BASE_URL.endsWith("/api/v1")
-  ? API_BASE_URL
-  : `${API_BASE_URL}/api/v1`;
+import { authClient } from "@/lib/auth-client";
 
-// Send a request, read its JSON response, and show a useful error if it fails.
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+const API_URL = API_BASE_URL.replace(/\/+$/, "").endsWith("/api/v1")
+  ? API_BASE_URL.replace(/\/+$/, "")
+  : `${API_BASE_URL.replace(/\/+$/, "")}/api/v1`;
+
+// Ask Better Auth's JWT plugin for a short-lived token for the current session.
+const getAuthToken = async () => {
+  try {
+    const { data } = await authClient.token();
+    return data?.token || "";
+  } catch {
+    return "";
+  }
+};
+
 export const apiRequest = async (path, options = {}) => {
-  // Keep the custom message out of the options sent to fetch.
   const fetchOptions = { ...options };
+
   const errorMessage =
     fetchOptions.errorMessage || "The request could not be completed.";
+
   delete fetchOptions.errorMessage;
 
+  const token = await getAuthToken();
+
   const response = await fetch(`${API_URL}${path}`, {
-    credentials: "include",
     ...fetchOptions,
+    credentials: "include",
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...fetchOptions.headers,
+    },
   });
 
-  // Some server errors may not include JSON, so use an empty object as a fallback.
   const result = await response.json().catch(() => ({}));
 
   if (!response.ok) {

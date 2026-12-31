@@ -132,7 +132,11 @@ const syncStripeSession = async (payment, sessionId) => {
 };
 
 // Create a Stripe Checkout session for one of the buyer's unpaid pre-orders.
-export const createCheckoutSession = async (authUser, orderId, fallbackOrigin) => {
+export const createCheckoutSession = async (
+  authUser,
+  orderId,
+  fallbackOrigin,
+) => {
   const stripe = getStripe();
   const objectId = toId(orderId);
   if (!objectId) throw httpError("A valid order ID is required.", 400);
@@ -172,7 +176,9 @@ export const createCheckoutSession = async (authUser, orderId, fallbackOrigin) =
   for (const oldPayment of openPayments) {
     if (!oldPayment.sessionId) continue;
     try {
-      const oldSession = await stripe.checkout.sessions.retrieve(oldPayment.sessionId);
+      const oldSession = await stripe.checkout.sessions.retrieve(
+        oldPayment.sessionId,
+      );
       if (oldSession.payment_status === "paid") {
         await syncStripeSession(oldPayment, oldPayment.sessionId);
       } else if (oldSession.status === "open") {
@@ -216,8 +222,8 @@ export const createCheckoutSession = async (authUser, orderId, fallbackOrigin) =
       orderId: String(order._id),
       buyerId: String(authUser._id),
     },
-    success_url: `${origin}/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/payment/cancel?orderId=${order._id}`,
+    success_url: `https://krishi-haat-client-mauve.vercel.app/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `https://krishi-haat-client-mauve.vercel.app/payment/cancel?orderId=${order._id}`,
   });
 
   await paymentCollection.insertOne({

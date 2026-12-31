@@ -1,10 +1,14 @@
 import { createAuthClient } from "better-auth/react";
-import { inferAdditionalFields } from "better-auth/client/plugins";
+import { inferAdditionalFields, jwtClient } from "better-auth/client/plugins";
 
 // Share the public registration fields with Better Auth's React client.
 export const authClient = createAuthClient({
   baseURL: process.env.BETTER_AUTH_URL,
+  fetchOptions: {
+    credentials: "include",
+  },
   plugins: [
+    jwtClient(),
     inferAdditionalFields({
       user: {
         role: { type: "string" },

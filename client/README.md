@@ -15,10 +15,11 @@ Next.js App Router frontend using JavaScript, shadcn UI components, Framer Motio
 2. **Environment variables:** Create `client/.env` (or `client/.env.local`) and fill in the required values:
 
    ```env
-   # Must match the server BETTER_AUTH_SECRET so Express can verify sessions.
+   # Better Auth server configuration.
    BETTER_AUTH_SECRET=your-long-random-secret-at-least-32-characters
 
-   # Public client URL — used for Better Auth redirects and Stripe success/cancel URLs.
+   # Public client URL — used for Better Auth redirects and JWT issuer/audience.
+   # The server reads Better Auth's public JWKS keys from the shared MongoDB database.
    BETTER_AUTH_URL=http://localhost:3000
 
    # MongoDB connection string — must point to the same cluster as server/.env.
@@ -58,7 +59,7 @@ Next.js App Router frontend using JavaScript, shadcn UI components, Framer Motio
 ```
 src/
 ├── app/                                    # Next.js 16 App Router pages & route handlers
-│   ├── api/                                # API route proxies (Better Auth, checkout_sessions)
+│   ├── api/                                # Better Auth route handler (session, token, JWKS)
 │   ├── ai-assistant/                       # AI Assistant page & skeleton
 │   ├── batches/                            # Public harvest marketplace & detail pages
 │   ├── dashboard/                          # Role-specific dashboard pages (admin/operator/user)
@@ -107,7 +108,7 @@ src/
 Better Auth handles sign-in, sign-out, and role-based protection.
 
 - **Roles:** `user` (buyer) or `operator` (farmer group). Admins are created directly in MongoDB.
-- **Session:** Cookie-based; the client reads the session via `authClient.useSession()`.
+- **Session:** Cookie-based for the Next.js app; `authClient.useSession()` reads the session, and Better Auth's JWT plugin issues a Bearer token from `/api/auth/token` for Express API requests. Express verifies that token against the public JWKS keys stored in MongoDB.
 - **Protected routes:** Dashboard pages check `session.user.role` and redirect unauthenticated users to `/login`.
 - **Demo accounts** (run `npm run seed`):
   - `admin@krishihaat.com` / `Admin@123` — full admin access
@@ -162,7 +163,7 @@ See each file's JSDoc for exact request shapes.
 
 ## 🌐 API Reference (Express `/api/v1`)
 
-All client actions call Express endpoints prefixed with `/api/v1`. Protected routes require the Better Auth session cookie.
+All client actions call Express endpoints prefixed with `/api/v1`. Protected routes require an `Authorization: Bearer <token>` header; `src/lib/api.js` obtains the JWT from Better Auth for the current session.
 
 | Method | Endpoint                     | Access          | Purpose                              |
 | ------ | ---------------------------- | --------------- | ------------------------------------ |
@@ -224,7 +225,7 @@ All client actions call Express endpoints prefixed with `/api/v1`. Protected rou
 | Issue                                    | Fix                                                                 |
 | ---------------------------------------- | ------------------------------------------------------------------- |
 | "NEXT_PUBLIC_* variables not recognized" | Restart `npm run dev` after editing `client/.env`                    |
-| 401 Unauthorized on dashboard pages      | Ensure `BETTER_AUTH_SECRET` and `DB_URL` match `server/.env` exactly |
+| 401 Unauthorized on dashboard pages      | Ensure both apps use the same `DB_URL` and restart both apps after env changes |
 | AI chat says "model not available"       | In `server/.env`, set `GEMINI_AI_MODEL=gemini-3.5-flash-lite` and restart server |
 | Photo upload fails with "forbidden"      | Get a fresh imgBB API key at https://api.imgbb.com/ and update `client/.env` |
 | `npm run seed` seems to do nothing       | Make sure the Express API (`npm run dev` in `server/`) is running first |
@@ -236,7 +237,7 @@ All client actions call Express endpoints prefixed with `/api/v1`. Protected rou
 1. Import this GitHub repo into a new Vercel project.
 2. Set **Root Directory** to `client`.
 3. Add environment variables in Vercel Dashboard:
-   - `BETTER_AUTH_SECRET` (same as server)
+   - `BETTER_AUTH_SECRET` — long random secret
    - `BETTER_AUTH_URL` → `https://your-client.vercel.app`
    - `DB_URL` → your MongoDB Atlas connection string
    - `NEXT_PUBLIC_API_URL` → `https://your-server.onrender.com/api/v1`

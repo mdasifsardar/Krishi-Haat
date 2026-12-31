@@ -3,11 +3,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { CheckCircle2, PackageSearch } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { auth } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 import { formatTaka } from "@/components/dashboard/admin/shared";
 
 const getApiBase = () => {
-  const base = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+  const base = process.env.NEXT_PUBLIC_API_URL;
   return base.endsWith("/api/v1") ? base : `${base}/api/v1`;
 };
 
@@ -19,6 +19,7 @@ export const metadata = {
 export default async function Success({ searchParams }) {
   // 1. Only a logged-in buyer can view this payment confirmation.
   const requestHeaders = await headers();
+  const auth = await getAuth();
   const session = await auth.api.getSession({ headers: requestHeaders });
 
   if (!session?.user) {
@@ -37,18 +38,20 @@ export default async function Success({ searchParams }) {
 
   if (session_id) {
     try {
+      const { token } = await auth.api.getToken({ headers: requestHeaders });
       const confirmResponse = await fetch(`${getApiBase()}/payments/confirm`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          cookie: requestHeaders.get("cookie") || "",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({ sessionId: String(session_id) }),
         cache: "no-store",
       });
       const confirmData = await confirmResponse.json().catch(() => ({}));
       if (!confirmResponse.ok) {
-        errorMessage = confirmData.message || "Could not verify this payment session.";
+        errorMessage =
+          confirmData.message || "Could not verify this payment session.";
       } else {
         result = confirmData;
       }
@@ -74,8 +77,7 @@ export default async function Success({ searchParams }) {
     result?.checkoutSession?.line_items?.data?.[0]?.description ||
     result?.payment?.batchTitle ||
     "Harvest pre-order";
-  const reference =
-    result?.payment?.paymentIntentId || session_id || "—";
+  const reference = result?.payment?.paymentIntentId || session_id || "—";
   const amount = result?.payment?.amount || 0;
 
   return (
@@ -95,8 +97,11 @@ export default async function Success({ searchParams }) {
               </h1>
               <p className="mt-4 text-sm leading-6 text-[#68736A]">
                 We appreciate your business! A confirmation email will be sent
-                to <span className="font-medium text-[#354239]">{customerEmail}</span>.
-                Your pre-order has been marked as paid.
+                to{" "}
+                <span className="font-medium text-[#354239]">
+                  {customerEmail}
+                </span>
+                . Your pre-order has been marked as paid.
               </p>
 
               <div className="mt-8 rounded-2xl border border-[#E9EDE7] bg-[#FAFBF9] p-5 text-left text-sm">
@@ -117,7 +122,9 @@ export default async function Success({ searchParams }) {
                   <span className="font-medium text-[#354239]">Stripe</span>
                 </div>
                 <div className="flex items-center justify-between gap-4 pt-3">
-                  <span className="shrink-0 text-[#68736A]">Transaction ID</span>
+                  <span className="shrink-0 text-[#68736A]">
+                    Transaction ID
+                  </span>
                   <span
                     title={reference}
                     className="max-w-[220px] truncate font-mono text-xs text-[#354239]"
@@ -155,9 +162,12 @@ export default async function Success({ searchParams }) {
               <h1 className="mt-5 text-2xl font-bold tracking-tight text-[#26332B] sm:text-3xl">
                 Payment not confirmed yet
               </h1>
-              <p className="mt-3 text-sm leading-6 text-[#68736A]">{errorMessage}</p>
+              <p className="mt-3 text-sm leading-6 text-[#68736A]">
+                {errorMessage}
+              </p>
               <p className="mt-2 text-xs text-[#879289]">
-                If you completed payment on Stripe, please check your payment history.
+                If you completed payment on Stripe, please check your payment
+                history.
               </p>
 
               <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">

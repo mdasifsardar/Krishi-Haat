@@ -1,29 +1,23 @@
 import { apiRequest } from "@/lib/api";
 
-// Create a Stripe Checkout session for an order and get its Stripe URL (Next.js route).
+// Create a Stripe Checkout session for an order and get its Stripe URL.
 export const createCheckoutSession = async (orderId) => {
-  const response = await fetch("/api/checkout_sessions", {
+  return apiRequest("/payments/checkout-session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ orderId }),
+    errorMessage: "Could not start Stripe checkout.",
   });
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw new Error(result.message || "Could not start Stripe checkout.");
-  }
-  return result;
 };
 
-// Check a Stripe session after returning from Stripe Checkout (Next.js route).
+// Check a Stripe session after returning from Stripe Checkout.
 export const confirmPaymentSession = async (sessionId) => {
-  const response = await fetch(`/api/checkout_sessions/${sessionId}`);
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw new Error(result.message || "Could not verify payment.");
-  }
-  return result;
+  return apiRequest("/payments/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sessionId }),
+    errorMessage: "Could not verify payment.",
+  });
 };
 
 // Load the signed-in buyer's payment records (Express route).

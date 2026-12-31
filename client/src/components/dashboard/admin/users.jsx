@@ -97,12 +97,12 @@ export default function AdminUsersPage() {
 
       <section className="overflow-hidden rounded-2xl border border-[#E2E8DF] bg-white">
         <div className="flex flex-col gap-3 border-b border-[#E9EDE7] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <p className="font-semibold text-[#26332B]">
+          <div className="font-semibold text-[#26332B]">
             All accounts{" "}
             <span className="ml-1 text-xs font-normal text-[#879289]">
               {isLoading ? <Skeleton className="inline-block h-3 w-12 align-middle" /> : `${filteredUsers.length} shown`}
             </span>
-          </p>
+          </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative">
               <Search

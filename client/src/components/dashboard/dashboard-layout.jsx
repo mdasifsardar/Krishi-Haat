@@ -195,14 +195,37 @@ export default function DashboardLayout({ children }) {
     );
   }
 
-  // Prevent other account roles from opening administrator-only pages directly.
-  if (pathname.startsWith("/dashboard/admin") && role !== "admin") {
+  // Keep each dashboard area restricted to the role that owns it.
+  const restrictedArea = [
+    {
+      prefix: "/dashboard/admin",
+      role: "admin",
+      title: "Admin access required",
+      message: "This workspace is available to administrator accounts.",
+    },
+    {
+      prefix: "/dashboard/operator",
+      role: "operator",
+      title: "Operator access required",
+      message: "This workspace is available to farm group operator accounts.",
+    },
+    {
+      prefix: "/dashboard/user",
+      role: "user",
+      title: "Buyer access required",
+      message: "This workspace is available to buyer accounts.",
+    },
+  ].find(
+    (item) => pathname.startsWith(item.prefix) && role !== item.role,
+  );
+
+  if (restrictedArea) {
     return (
       <main className="grid min-h-[70vh] place-items-center bg-[#F8F7F1] p-6">
         <div className="w-full max-w-md rounded-3xl border border-[#E2E8DF] bg-white p-8 text-center shadow-sm">
           <ShieldCheck className="mx-auto mb-4 text-[#4D8B57]" size={30} />
-          <h1 className="text-2xl font-semibold text-[#26332B]">Admin access required</h1>
-          <p className="mt-2 text-sm text-[#68736A]">This workspace is available to administrator accounts.</p>
+          <h1 className="text-2xl font-semibold text-[#26332B]">{restrictedArea.title}</h1>
+          <p className="mt-2 text-sm text-[#68736A]">{restrictedArea.message}</p>
           <Button nativeButton={false} render={<Link href={getDashboardRoute(role)} />} className="mt-6 rounded-full bg-[#245B3A] text-white hover:bg-[#19482d]">
             Return to your dashboard
           </Button>
